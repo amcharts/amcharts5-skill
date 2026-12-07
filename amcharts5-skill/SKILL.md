@@ -1360,7 +1360,7 @@ am5hierarchy.VoronoiTreemap.new(root, { shapeType: "rectangle" }); // not type
 
 **Framework packages:** `@amcharts/amcharts5-react`, `@amcharts/amcharts5-vue`, `@amcharts/amcharts5-angular`, `@amcharts/amcharts5-svelte` and `@amcharts/amcharts5-react-native`. They make and dispose the chart with the component and work with server rendering. Prefer them over hand-written `Root.new()`/`dispose()` code in those frameworks. See "Frameworks".
 
-**New in 5.24.1 – 5.25.1 (2026-12-07):**
+**New in 5.25.1 (2026-12-07), with 5.24.1 and 5.25.0:**
 - **Annotator:** amCharts draws the annotations itself. They can be pinned to the chart's data, so they move and zoom with it, and are saved in the `annotations` setting and by `ChartSerializer`. The toolbar works with the keyboard and screen readers. `markerState`, `markerSettings`, `markerStyleSettings` and `getMarkerArea()` are deprecated. See "Exporting".
 - **Excel export:** XLSX files are written by amCharts' own module. The `xlsxLib` setting takes SheetJS for what it doesn't write. See "Exporting".
 - **Date range selector:** the stock toolbar's `DateRangeSelector` draws its own calendars, which work with the keyboard and screen readers. Their elements have `am5-datepicker-*` class names. See `references/stock.md`.

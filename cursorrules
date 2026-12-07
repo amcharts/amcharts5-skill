@@ -1075,7 +1075,7 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 
 **Framework packages:** `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native`. See "Frameworks".
 
-**New in 5.24.1 – 5.25.1 (2026-12-07):**
+**New in 5.25.1 (2026-12-07), with 5.24.1 and 5.25.0:**
 - Annotator: drawn by amCharts, annotations pinned to the chart's data (they move and zoom with it), saved in `annotations` and by `ChartSerializer`, toolbar usable with the keyboard and screen readers. `markerState`/`markerSettings`/`markerStyleSettings`/`getMarkerArea()` are deprecated. See "Exporting".
 - XLSX export by amCharts' own module; `xlsxLib` takes SheetJS for what it doesn't write.
 - Stock `DateRangeSelector` draws its own calendars (keyboard and screen readers; `am5-datepicker-*` class names).
