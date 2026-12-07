@@ -28,7 +28,7 @@ import am5themes_ResponsiveMax from "@amcharts/amcharts5/themes/ResponsiveMax";
 <script src="https://cdn.amcharts.com/lib/5/themes/ResponsiveMax.js"></script>
 ```
 
-From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.24.0/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
+From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
 
 ## Core setup
 
@@ -159,7 +159,7 @@ chart.xAxisMinor.hide();
 
 The date rows' labels have `keepInView: true`: a month or week running out of view keeps its label in the part still showing (see `references/xy.md`, "keepInView").
 
-**Small Gantt charts:** with `am5themes_ResponsiveMax`, a chart 600 px wide or less drops the expand, collapse and color buttons, keeping add, link and clear. Both scrollbars hide at 500 px wide or less, and the horizontal one also at 400 px tall or less; the plot is dragged to move through time and tasks.
+**Small Gantt charts:** with `am5themes_ResponsiveMax`, a chart 600 px wide or less drops the expand, collapse and color buttons, keeping add, link and clear. Its task names get more room: no drag grips (the row still drags), no up and down buttons by the duration (it can still be typed in, or the bar resized), a narrower expand and collapse triangle, a smaller indent for subtasks and less padding. Both scrollbars hide at 500 px wide or less, and the horizontal one also at 400 px tall or less; the plot is dragged to move through time and tasks.
 
 ## Weekend & holiday configuration
 

@@ -70,14 +70,14 @@ Docs: https://docs.amcharts.com/v5/
 | Chart element | `@amcharts/amcharts5/element` | `element.js` (after `plugins/json.js`) | `<am5-chart>` — see "Serializing to JSON" |
 | Framework packages | `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native` (separate npm packages) | — | `useAmChart`, `<AmChart>`, `[amChart]`, `attachAmChart` — see "Frameworks" |
 
-**Plain HTML, no bundler.** Load the script files ("CDN script" above) with `<script>` tags: `index.js` first, then the chart packages, then themes. They are on the amCharts CDN (`https://cdn.amcharts.com/lib/5/index.js`), and in the npm package's `dist/` folder, so npm CDNs serve them. On jsDelivr they are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.24.0/dist/`, with the same file names: `index.js`, `xy.js`, `themes/Animated.js`, `themes/ResponsiveMax.js`.
+**Plain HTML, no bundler.** Load the script files ("CDN script" above) with `<script>` tags: `index.js` first, then the chart packages, then themes. They are on the amCharts CDN (`https://cdn.amcharts.com/lib/5/index.js`), and in the npm package's `dist/` folder, so npm CDNs serve them. On jsDelivr they are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/`, with the same file names: `index.js`, `xy.js`, `themes/Animated.js`, `themes/ResponsiveMax.js`.
 
-- **Which CDN:** cdn.amcharts.com by default. Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), use jsDelivr or unpkg (`https://unpkg.com/@amcharts/amcharts5@5.24.0/dist/index.js`). The files are also at `node_modules/@amcharts/amcharts5/dist/`.
-- **Pin one version for every file,** and use classic script tags, not `type="module"`: the lazy parts (PDF, Excel and annotation export) load from the `deps/` folder beside `index.js`.
+- **Which CDN:** cdn.amcharts.com by default. Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), use jsDelivr or unpkg (`https://unpkg.com/@amcharts/amcharts5@5.25.1/dist/index.js`). The files are also at `node_modules/@amcharts/amcharts5/dist/`.
+- **Pin one version for every file,** and use classic script tags, not `type="module"`: the lazy parts (PDF and Excel export, and the annotator) load from the `deps/` folder beside `index.js`.
 - **Maps:** the package's `dist/geodata/` has only `worldLow.js` and `usaLow.js`. Other maps are in the `@amcharts/amcharts5-geodata` package's `dist/`, at the same path as below `geodata/` on the amCharts CDN (`dist/worldLow.js`, `dist/region/world/europeLow.js`), on jsDelivr (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/worldLow.js`) and unpkg.
 - **PDF fonts** (`am5fonts_*`) are only on cdn.amcharts.com.
 
-**Bundling.** With the stock toolbar's drawing, indicator or settings controls, `<am5-chart>`, the JSON plugin or the exporting plugin, keep code splitting on (esbuild: `splitting: true`, `format: "esm"`). A single-file bundle inlines the exporting plugin's lazy parts (PDF, Excel, annotations), about 1 MB gzipped more: a stock chart with those controls loads about 300 KB gzipped split, 1.4 MB as one file. So does `import * as am5stock` when the whole namespace object is kept (assigned to a variable or `window`); `am5stock.StockChart` and the like keep only what they use. Without those parts, with esbuild one file is smaller: a stock chart bundles to about 160–175 KB as one file, while a split build of any stock chart loads about 300 KB. A line chart with core + `xy` bundles to about 135 KB. The script files gzipped: `index.js` + `xy.js` 197 KB, + `stock.js` 278 KB. Docs: https://docs.amcharts.com/v5/getting-started/#bundling.
+**Bundling.** With the stock toolbar's drawing, indicator or settings controls, `<am5-chart>`, the JSON plugin or the exporting plugin, keep code splitting on (esbuild: `splitting: true`, `format: "esm"`). A single-file bundle inlines what those parts load on demand: the exporting plugin's PDF, Excel and annotation code (about 750 KB gzipped) and, through the JSON plugin, the other chart types. A stock chart with those controls loads about 290 KB gzipped split, 1.2 MB as one file. So does `import * as am5stock` when the whole namespace object is kept (assigned to a variable or `window`); `am5stock.StockChart` and the like keep only what they use. Without those parts, with esbuild one file is smaller: a stock chart bundles to about 165–175 KB as one file, while a split build of any stock chart loads about 290 KB. A line chart with core + `xy` bundles to about 135 KB. The script files gzipped: `index.js` + `xy.js` 197 KB, + `stock.js` 265 KB. Docs: https://docs.amcharts.com/v5/getting-started/#bundling.
 
 **The npm package also ships** `AGENTS.md`, `docs/` (a bundled copy of these notes, possibly older) and `examples/<name>/index.ts` (62 also as `config.json`; `examples/examples.json` lists what each shows). When the package is installed, those examples are verified starting points.
 
@@ -378,6 +378,8 @@ exporting.get("menu").set("items", [
 
 Or keep the default menu and turn formats off on `Exporting`: `jpgOptions: { disabled: true }`, and the same for `svgOptions`, `pdfdataOptions`, `jsonOptions`, `csvOptions`, `htmlOptions` and `printOptions`.
 
+**Excel (XLSX)** files are written by amCharts' own module, loaded on the first XLSX export. It writes values, dates, number formats, formulas, hyperlinks, column widths and merged cells. For more, give it SheetJS: `xlsxLib: XLSX`, or a function that loads it on the first export, `xlsxLib: () => import("xlsx")`. In the `workbookready` event, `event.workbook` is a workbook in SheetJS's format and `event.xlsx` is the writer, with SheetJS's API for writing. Reading files and formats other than XLSX need SheetJS.
+
 **SVG export** works whichever renderer draws the chart. The `ExportingMenu` lists "SVG" by default (`svgOptions: { disabled: true }` removes it; `svgOptions: { precision: 3 }` sets the decimals); in code use `exporting.download("svg")`, `exporting.getSVG()` (markup) or `exporting.exportSVG()` (data URI). Without the plugin, the core has `am5.renderToSVG()`:
 
 ```js
@@ -389,6 +391,24 @@ root.events.once("frameended", function () {
 ```
 
 Options: `width`, `height`, `precision` (default `3`), `idPrefix` (`"am5-"`; vary it when several SVGs share a page), `title` (screen-reader name; default the Root `ariaLabel`), `background` (CSS color; default transparent), `includeNonExportable` (default `false`: also write elements marked `exportable: false`, such as scrollbar grips). Left out: elements with `exportable: false` (unless `includeNonExportable`), cross-origin images without CORS, and fully transparent elements. The SVG suits design tools such as Figma: fonts are attributes with sizes in pixels, text is placed without `dominant-baseline`, patterns are drawn as shapes, and layers are named after series, data items, axes and the legend.
+
+**Annotations:** the exporting plugin's `Annotator` lets users draw on the chart: shapes, lines, arrows, text, callouts and icons. They are drawn as part of the chart, so exported images include them.
+
+```js
+const annotator = am5plugins_exporting.Annotator.new(root, {
+  annotations: saved || []   // annotations saved earlier, if any
+});
+annotator.open();            // shows the toolbar; the chart stops reacting to the pointer until it closes
+annotator.events.on("closed", function () {
+  save(annotator.get("annotations"));   // updated when annotation mode closes
+});
+```
+
+- Methods: `open()`, `close()` (keeps the changes), `cancel()` (drops them), `toggle()`, `clear()` and `isOpen()`. ESC, once nothing is selected, closes annotation mode and keeps the changes (`escapeAction`: `"save"`, `"cancel"` or `"none"`).
+- New annotations are pinned to what is under them (`pinTo: "chart"`, the default): an XY chart's axis values, a place on a map, a pie slice, or a hierarchy or flow node. They move and zoom with it. `pinTo: "screen"` keeps them where they were drawn.
+- The export menu has no entry for it. Add one: `exporting.get("menu").get("items").push({ type: "custom", label: "Annotate", callback: function () { this.close(); annotator.toggle(); } })`.
+- `tools`, `buttons`, `colors`, `stroke`, `strokeWidth`, `fontSize` and similar settings set up the toolbar and new annotations. `ChartSerializer` saves the annotations with the chart.
+- `markerState`, `markerSettings`, `markerStyleSettings` and `getMarkerArea()` are deprecated. Use `annotations` and the settings above.
 
 ## Responsive rules
 
@@ -408,7 +428,7 @@ What it does:
 - Scrollbar margins shrink too: a horizontal scrollbar's when the div is 400 px tall or less, a vertical one's when it is 400 px wide or less.
 - Labels you add with your own `fontSize`, such as a title, shrink when the div is smaller than 600 × 450 px, down to three quarters of their size.
 - Axis labels get `keepInView`: x axis labels on a chart 400 px wide or less, y axis labels on one 400 px tall or less.
-- A Gantt chart 600 px wide or less drops its expand, collapse and color buttons. Its two scrollbars hide at 500 px wide or less, and the horizontal one also at 400 px tall or less; its plot is dragged to move.
+- A Gantt chart 600 px wide or less drops its expand, collapse and color buttons, and gives task names more room: no drag grips (the row still drags), no up and down buttons by the duration, a narrower expand and collapse triangle, a smaller indent for subtasks and less padding. Its two scrollbars hide at 500 px wide or less, and the horizontal one also at 400 px tall or less; its plot is dragged to move.
 
 A setting you set in code wins over the theme: `autoLabels: false` on one series or renderer turns that part off. The theme also has `addRule()`, as below.
 
@@ -1002,6 +1022,8 @@ series.columns.template.setAll({
 
 **Descriptions and data:**
 - `ariaDescription` (any element, placeholders work) is read after the `ariaLabel`: the chart's main point, or how to use it.
+- `ariaLabel` on an element that isn't focusable, such as an axis title, has screen readers read it in reading order, without a TAB stop. With no `role` it is read as plain text. Make elements `focusable` only where keyboard users should stop.
+- With `hoverOnFocus: true`, the tooltip shown on focus is read as the element's description, after its `ariaLabel`.
 - `ariaSummary: true` on a chart needs `focusable: true`. The summary becomes the chart's `ariaDescription`, so one set in code replaces it. Each series' summary also goes to its legend item. `ariaSummary: false` on a series leaves it out of the summary, and `ariaDataTable: false` out of the table.
 - Hierarchy, flow, word cloud and Venn series are not in a chart: set `ariaSummary` or `ariaDataTable` on the series, which needs `focusable: true` for the summary.
 - `series.getSummary()` returns the summary as data: `{ count, highest, lowest, first, last, text }`, where `first` and `last` are for XY series only and each item has `label`, `value` and `text`. It returns `undefined` when the series has no values.
@@ -1009,7 +1031,7 @@ series.columns.template.setAll({
 
 **High contrast:** in a forced-colors mode such as Windows High Contrast, labels, grid, axes and buttons take the system colors so they stay visible; series colors are kept. It is on by default — `am5.Root.new("chartdiv", { forcedColors: false })` keeps the chart's own interface colors.
 
-Keyboard/screen-reader behavior: a `focusableGroup` is one TAB stop; arrow keys move between its members even when they are draggable (flow and hierarchy nodes) and SHIFT + arrows drag them; ESC hides a focused element's tooltip and ends a keyboard drag; SPACE clicks a focused element whose `role` setting is button-like (`"button"`, `"checkbox"`, `"switch"`, `"radio"`, `"tab"`, `"option"` or a menu item role). The `ariaExpanded` setting is set by the library on Gantt tasks with subtasks and on hierarchy nodes with children; a focusable element with `toggleKey` is a toggle button that exposes `aria-pressed`. `am5.Modal` is a dialog to screen readers, named by its `ariaLabel` setting (else its first heading).
+Keyboard/screen-reader behavior: a `focusableGroup` is one TAB stop; arrow keys move between its members even when they are draggable (flow and hierarchy nodes) and SHIFT + arrows drag them; ESC hides a focused element's tooltip and ends a keyboard drag; SPACE clicks a focused element that screen readers announce as a button or similar control: items with `toggleKey`, `Button`s, and elements whose `role` is `"button"`, `"checkbox"`, `"switch"`, `"radio"`, `"tab"`, `"option"` or a menu item role. ENTER clicks any focused element. The `ariaExpanded` setting is set by the library on Gantt tasks with subtasks and on hierarchy nodes with children; a focusable element with `toggleKey` is a toggle button that exposes `aria-pressed`. `am5.Modal` is a dialog to screen readers, named by its `ariaLabel` setting (else its first heading).
 
 ## Container & Layout
 
@@ -1105,7 +1127,7 @@ Don't quote prices or link to a store.
 
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 
-In a framework app, use amCharts' package for that framework instead of writing the mount and dispose code yourself. The current ones are react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.5, which loads amCharts 5.24.0. Each package makes the chart once its element is on the page, disposes it with the component, and loads the library in the browser only, so pages rendered on a server work (Next.js, Nuxt, SvelteKit, Angular SSR). Each takes a chart written in code, or a chart from a JSON config (it wraps the `<am5-chart>` element, see "Serializing to JSON").
+In a framework app, use amCharts' package for that framework instead of writing the mount and dispose code yourself. The current ones are react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.8, which loads amCharts 5.25.1. Each package makes the chart once its element is on the page, disposes it with the component, and loads the library in the browser only, so pages rendered on a server work (Next.js, Nuxt, SvelteKit, Angular SSR). Each takes a chart written in code, or a chart from a JSON config (it wraps the `<am5-chart>` element, see "Serializing to JSON").
 
 | Framework | Package | A chart in code | A chart from a JSON config |
 |---|---|---|---|
@@ -1319,7 +1341,7 @@ Skip this step entirely if you cannot execute code (e.g., chat-only context with
 
 ## Recent API changes
 
-Latest release covered here: **5.24.0** (2026-11-25), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.5. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
+Latest release covered here: **5.25.1** (2026-12-07), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.8. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
 
 **Renamed settings (old name still works but is deprecated — use the new one):**
 
@@ -1338,15 +1360,13 @@ am5hierarchy.VoronoiTreemap.new(root, { shapeType: "rectangle" }); // not type
 
 **Framework packages:** `@amcharts/amcharts5-react`, `@amcharts/amcharts5-vue`, `@amcharts/amcharts5-angular`, `@amcharts/amcharts5-svelte` and `@amcharts/amcharts5-react-native`. They make and dispose the chart with the component and work with server rendering. Prefer them over hand-written `Root.new()`/`dispose()` code in those frameworks. See "Frameworks".
 
-**New in 5.24.0 (2026-11-25):**
-- **Screen readers:** on a `focusable` chart, `ariaSummary: true` reads each series' count, highest and lowest values, and first and last for XY series; `series.getSummary()` returns it as data. `ariaDataTable: true` gives screen readers the data as a table hidden from view. `ariaDescription` on any element is read after its `ariaLabel`. See "Accessibility".
-- **Roles:** charts, focusable data items and bullets have the `"img"` role by default, items with `toggleKey` are toggle buttons, and `Button` is `"button"`. Don't set `role: "figure"`.
-- **Date axis:** `baseInterval` is optional. Without it, the axis takes the interval from the smallest gap between dates in the data, and `baseMainInterval()` returns the interval in use. In TypeScript, `get("baseInterval")` can be `undefined`. See `references/xy.md`.
-- **Map lines:** `fillToSurface: true` on a line with `altitude` fills down to the map on flat maps. See `references/map.md`.
-- **Logo:** the root's `logoPosition` (`"bl"`, `"br"`, `"tl"` or `"tr"`) picks the corner of an unlicensed chart's logo.
-- **Stock toolbar CSS:** a control's icon and label sit in an inner `.am5stock-control-trigger` element, which takes focus. Style them through it, not as direct children of `.am5stock-control-button`.
-- **HTML** in `html`, `labelHTML`, `tooltipHTML` and modals loses its `<style>` elements when sanitized (`sanitizeHTML`, on by default). Inline `style` attributes stay.
-- react-native 5.0.5 loads 5.24.0.
+**New in 5.24.1 – 5.25.1 (2026-12-07):**
+- **Annotator:** amCharts draws the annotations itself. They can be pinned to the chart's data, so they move and zoom with it, and are saved in the `annotations` setting and by `ChartSerializer`. The toolbar works with the keyboard and screen readers. `markerState`, `markerSettings`, `markerStyleSettings` and `getMarkerArea()` are deprecated. See "Exporting".
+- **Excel export:** XLSX files are written by amCharts' own module. The `xlsxLib` setting takes SheetJS for what it doesn't write. See "Exporting".
+- **Date range selector:** the stock toolbar's `DateRangeSelector` draws its own calendars, which work with the keyboard and screen readers. Their elements have `am5-datepicker-*` class names. See `references/stock.md`.
+- **Screen readers:** an element with an `ariaLabel` is read even when it isn't focusable, e.g. an axis title. A tooltip shown on focus (`hoverOnFocus`) is read as the element's description. SPACE clicks items that toggle, such as pie slices. See "Accessibility".
+- **ResponsiveMax:** a Gantt chart 600 px wide or less gives task names more room. See "Responsive rules".
+- react-native 5.0.8 loads 5.25.1.
 
 **Settings and methods worth knowing** (newer than most training data):
 
