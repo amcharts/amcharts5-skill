@@ -78,6 +78,12 @@ const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
 
 `AxisRendererRadial` takes its own `radius`/`innerRadius` (pixels or `Percent` of the chart's radius) and `startAngle`/`endAngle`; unset, the chart's are used. A **negative** `radius` is measured in from the chart's radius, as on `AxisRendererCircular` — e.g. `radius: -20` leaves a 20 px ring outside the axis; a negative `innerRadius` is measured in from the axis' outer radius.
 
+**Points on the spokes:** a category axis draws its grid lines at the edges of the categories and its points in the middle, so on a spider chart the points fall between the spokes. Move the lines to the middle:
+
+```js
+xAxis.get("renderer").grid.template.set("location", 0.5);
+```
+
 ### Circular renderer label options
 
 ```js
@@ -133,6 +139,48 @@ columnSeries.columns.template.setAll({
   strokeOpacity: 0,
   fillOpacity: 0.8,
   width: am5.percent(80)
+});
+```
+
+## Polar heat map with uneven rings
+
+With a `CategoryAxis` around and another outward, every cell has the same size. For rings or slices of different sizes (a dartboard, wind speed bands), use a `ValueAxis` for both and give each cell its four edges:
+
+```js
+const min = -9;   // where the first slice starts, in degrees: a slice across 0 stays in one piece
+const chart = root.container.children.push(am5radar.RadarChart.new(root, {
+  startAngle: -90 + min, endAngle: 270 + min   // 0 degrees at the top
+}));
+const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, {
+  min: min, max: 360 + min, strictMinMax: true,
+  renderer: am5radar.AxisRendererCircular.new(root, {})
+}));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+  min: 0, max: 170, strictMinMax: true,
+  renderer: am5radar.AxisRendererRadial.new(root, {})
+}));
+const series = chart.series.push(am5radar.RadarColumnSeries.new(root, {
+  xAxis: xAxis, yAxis: yAxis, clustered: false,
+  openValueXField: "angleFrom", valueXField: "angleTo",
+  openValueYField: "ringFrom", valueYField: "ringTo",
+  valueField: "value", calculateAggregates: true
+}));
+series.columns.template.setAll({ width: am5.p100, tooltipText: "{value}" });
+series.set("heatRules", [{
+  target: series.columns.template, dataField: "value", key: "fill",
+  min: am5.color(0xfff0d0), max: am5.color(0xb3261e)
+}]);
+series.data.setAll([{ angleFrom: -9, angleTo: 9, ringFrom: 99, ringTo: 107, value: 12 } /* … */]);
+```
+
+**A click to an angle and a distance:** `chart.radarContainer` has its (0, 0) at the center.
+
+```js
+series.columns.template.events.on("click", function (ev) {
+  const p = chart.radarContainer.toLocal(ev.point);
+  const inner = chart.getPrivate("innerRadius"), outer = chart.getPrivate("radius");   // pixels
+  const angle = Math.atan2(p.x, -p.y) * 180 / Math.PI;                    // clockwise from the top, -180 to 180
+  const distance = (Math.hypot(p.x, p.y) - inner) / (outer - inner);      // 0 at the inner edge, 1 at the outer
 });
 ```
 
@@ -288,14 +336,10 @@ setInterval(function() {
 ## Axis label formatting for gauges
 
 ```js
-// Append "%" to gauge axis labels
-xAxis.get("renderer").labels.template.adapters.add("text", function(text) {
-  return text + "%";
-});
-
-// Custom number format
-xAxis.set("numberFormat", "#.#'%'");
+xAxis.set("numberFormat", "#.#'%'");   // 20%
 ```
+
+Use the format rather than a `text` adapter on `labels.template`: an adapter also changes the labels of the bands ("Good%").
 
 ## Events on radar elements
 
@@ -386,6 +430,7 @@ root.dispose();
         minGridDistance: 30
       })
     }));
+    xAxis.get("renderer").grid.template.set("location", 0.5);   // spokes through the points
     xAxis.data.setAll(data);
 
     // Radial axis (values)

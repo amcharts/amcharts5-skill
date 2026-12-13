@@ -44,7 +44,7 @@ Docs: https://docs.amcharts.com/v5/
 12. **Disposal is mandatory in SPAs** — in React, Vue, Angular, Svelte or React Native use amCharts' framework package, which creates and disposes the root for you (see "Frameworks"); without one, call `root.dispose()` on component unmount. Not `chart.dispose()`.
 13. **Style through amCharts, not CSS** — charts draw on canvas by default, so CSS cannot reach chart internals. Even with the optional SVG renderer the shapes carry no per-element classes or ids, are rewritten as the chart redraws, and exports ignore page CSS. Use amCharts settings/templates/themes instead.
 14. **Dark backgrounds require Dark theme** — If the user requests or the page clearly has a dark background, always add `am5themes_Dark.new(root)` to `root.setThemes()` after Animated and ResponsiveMax. Without it, labels, grid, and tooltips will be invisible. If the background is not clearly dark, default to white/light and do NOT add the Dark theme unless asked.
-15. **Use default amCharts colors** — Do NOT invent custom color palettes unless the user explicitly asks for specific colors. amCharts assigns colors automatically from its built-in ColorSet. If you need a color programmatically, use `chart.get("colors").getIndex(index)` or `chart.get("colors").next()`. For pie/percent charts, use `series.get("colors")` instead. With 3 or more series in one XY chart, the default colors are close blues and violets (hues 18° apart): set `chart.get("colors").set("step", 3)` before adding series, or use the `Colorblind` theme (see "ColorSet").
+15. **Use default amCharts colors** — Do NOT invent custom color palettes unless the user explicitly asks for specific colors. amCharts assigns colors automatically from its built-in ColorSet. If you need a color programmatically, use `chart.get("colors").getIndex(index)` or `chart.get("colors").next()`. For pie/percent charts, use `series.get("colors")` instead. In an XY chart the default series colors are close blues and violets (hues 18° apart). With 3 or more series, or 2 that touch (stacked or clustered columns), set `chart.get("colors").set("step", 3)` before adding series, or use the `Colorblind` theme (see "ColorSet").
 16. **Every chart gets `Animated` and `ResponsiveMax`** — `root.setThemes([am5themes_Animated.new(root), am5themes_ResponsiveMax.new(root)])`, with a palette or `Dark` theme after them. ResponsiveMax fits labels and legends at any size and adapts the chart on small screens: axis labels are spaced to fit, legends shrink and then scroll, and scrollbars give way to pinch zoom on phones. Import `@amcharts/amcharts5/themes/ResponsiveMax`, or load `themes/ResponsiveMax.js` after `themes/Animated.js`. One exception: a `Micro` sparkline keeps `Micro` alone.
 
 ## Package / module map
@@ -87,7 +87,7 @@ Based on the chart type the user is building, read the relevant reference file f
 
 | User wants | Read |
 |-----------|------|
-| Line, area, bar, column, candlestick, OHLC, scatter, stacked charts | `references/xy.md` |
+| Line, area, bar, column, candlestick, OHLC, scatter, stacked charts; histogram, bump, slope, calendar heat map, connected scatter, fan chart | `references/xy.md` |
 | Pie, donut, semi-circle, funnel, pyramid, pictorial stacked charts | `references/pie.md` |
 | World map, country map, choropleth, bubble map, point map, map sankey, pixel/dot map, satellite image or day/night map, globe with raised arcs | `references/map.md` |
 | Treemap, sunburst, force-directed, pack, partition, tree, org chart | `references/hierarchy.md` |
@@ -287,6 +287,13 @@ shared.set("getFillFromSprite", false);
 shared.get("background").setAll({ fill: am5.color(0x000000), fillOpacity: 0.8 });
 ```
 
+**One `Tooltip` for every column: set it on the series, not on the template.** `columns.template.set("tooltip", am5.Tooltip.new(...))` gives all columns the same instance, and the first column disposed disposes it. After the next `data.setAll()` a hover throws "EventDispatcher is disposed". Columns find a tooltip through their parents, so use one of these:
+
+```js
+series.set("tooltip", am5.Tooltip.new(root, {}));                 // a cursor shows it too
+series.mainContainer.set("tooltip", am5.Tooltip.new(root, {}));   // only hovered columns show it, a cursor doesn't
+```
+
 **A tooltip on a `Container` has no background.** The tooltip takes its color from the target's `fill` (`getFillFromSprite`, default `true`), and a Container has none, even with a `background`: only black text shows. Put `tooltipText` on a child that has a fill. An invisible circle as the last child still takes hover and gives a bigger target. Or set `getFillFromSprite: false` and a background fill (above).
 
 ```js
@@ -450,6 +457,13 @@ The settings also work on their own. All are off by default:
 - `"chart"` (default): the chart, wherever it drags, pans, zooms or selects, so the page doesn't scroll by a swipe there.
 - `"tap"`: the page, until the chart is tapped; then the chart, until `tapToActivateTimeout` passes without a touch.
 - `"auto"`: a vertical swipe scrolls the page. A swipe that starts sideways, or uses two fingers, works the chart. Scrollbar grips, buttons, stock drawing tools and radar charts take any swipe that starts on them.
+
+To keep a scrollbar in sight on phones, set `autoHide: 0` on it, and `pinchZoomX: true` on the chart so pinching works too:
+
+```js
+chart.set("scrollbarX", am5.Scrollbar.new(root, { orientation: "horizontal", autoHide: 0 }));
+chart.set("pinchZoomX", true);
+```
 
 ResponsiveMax sets `"auto"` unless `touchGestures` or `tapToActivate` is set in code. So with ResponsiveMax, don't set `root.tapToActivate`: `true` is the same as `"tap"`. To keep the chart taking every gesture, set `root.touchGestures = "chart"`.
 
@@ -752,7 +766,7 @@ On maps it is worse: a `geometry` can't be animated, so with `setIndex` it switc
 
 A data item's bullets are a plain array **property**: `dataItem.bullets?.[0]?.get("sprite")` is the sprite the bullet function made (`dataItem.get("bullets")` is `undefined`).
 
-`dataItem.bullets` stays `undefined` until the series draws that item: right after `data.setAll()`, in `datavalidated` and in the first `frameended` (bullets appear on the second frame), and, on a zoomed `DateAxis`, for items out of view. Decide a bullet's look inside the bullet function from `dataItem` (or with `templateField`), not by reaching into `dataItem.bullets` after setting the data.
+`dataItem.bullets` stays `undefined` until the series draws that item: right after `data.setAll()`, in `datavalidated` and in the first `frameended` (bullets appear on the second frame), and, on a zoomed `DateAxis`, for items out of view. Columns are the same: `dataItem.get("graphics")` is `undefined` until the first draw. Decide a bullet's look inside the bullet function from `dataItem`, and a column's with `templateField` or an adapter, not by reaching into the items after setting the data. If code needs the sprites, run it in `whenRendered()` (see "Events").
 
 ## Performance: big data, fast updates, no animation
 
@@ -764,6 +778,7 @@ A data item's bullets are a plain array **property**: `dataItem.bullets?.[0]?.ge
   - `interpolationDuration: 0` on the series and axes, plus `root.fps = 30`, kept up with 80–90%.
   - Collecting points and adding them once per frame with `data.pushAll()` adds little.
   - A timer-driven feed drops the ticks a busy page skips; WebSocket messages queue instead.
+- **Something that keeps moving gets its own `layer`:** a layer is a canvas, and a change redraws the whole canvas. One animated dot over 6,000 circles took 38 ms a frame in the same layer and 2.5 ms with `layer: 1` on the dot (14 and 60 frames a second). A series' `layer` doesn't reach its bullets: set it on the bullet's sprite. Docs: https://docs.amcharts.com/v5/concepts/common-elements/layers/.
 - **Large line data:** `references/xy.md`, "DateAxis". **Large scatter:** `references/xy.md`, "Scatter / Bubble chart". **Knowing when drawing has finished:** "Events".
 
 ## Adapters
@@ -777,8 +792,9 @@ series.columns.template.adapters.add("fill", (fill, target) => {
 });
 
 // Adapter on axis labels
+// They run for the labels of axis ranges too: leave those out with `isRange`
 xAxis.get("renderer").labels.template.adapters.add("text", (text, target) => {
-  return text + "!";
+  return target.dataItem?.get("isRange") ? text : text + "!";
 });
 ```
 
@@ -873,6 +889,8 @@ root.setThemes([
 ```
 
 Import: `import am5themes_Dark from "@amcharts/amcharts5/themes/Dark"` or CDN `themes/Dark.js`.
+
+**A dark page that isn't black:** tell amCharts its color with `root.interfaceColors.set("background", am5.color(0x1b2a41))`, right after `setThemes()`. Parts painted in the background color use it, such as the strip between stacked Y axes that have a `marginTop` (the axis header), which otherwise shows as a black bar.
 
 **Rule:** Only add Dark theme when the background is clearly dark. Default to white/light background with no Dark theme.
 
@@ -1023,6 +1041,7 @@ series.columns.template.setAll({
 **Descriptions and data:**
 - `ariaDescription` (any element, placeholders work) is read after the `ariaLabel`: the chart's main point, or how to use it.
 - `ariaLabel` on an element that isn't focusable, such as an axis title, has screen readers read it in reading order, without a TAB stop. With no `role` it is read as plain text. Make elements `focusable` only where keyboard users should stop.
+- `tabindexOrder` sets the TAB order inside the chart: the element with the lowest number comes first (default `0`).
 - With `hoverOnFocus: true`, the tooltip shown on focus is read as the element's description, after its `ariaLabel`.
 - `ariaSummary: true` on a chart needs `focusable: true`. The summary becomes the chart's `ariaDescription`, so one set in code replaces it. Each series' summary also goes to its legend item. `ariaSummary: false` on a series leaves it out of the summary, and `ariaDataTable: false` out of the table.
 - Hierarchy, flow, word cloud and Venn series are not in a chart: set `ariaSummary` or `ariaDataTable` on the series, which needs `focusable: true` for the summary.
@@ -1297,6 +1316,9 @@ onMount(() => { const root = am5.Root.new(chartdiv); /* ... */ return () => root
 42. **An `am5.Graphics` redraws only when `draw` changes** — `graphics.set("draw", fn)` with the function it already has does nothing. Pass a new closure that captures the new points: `graphics.set("draw", (display) => paint(display, points))`.
 43. **A legend value without a cursor needs `calculateAggregates`** — `legendValueText` is used only under a cursor; otherwise the value label shows `legendRangeValueText`, which has no data item: `{valueY}` is empty there, and `{valueYClose}` (the latest value), `{valueYSum}`, `{valueYHigh}` and the other range values are empty unless the series has `calculateAggregates: true` (no warning). See `references/xy.md` → Legend.
 44. **`#,###` does not round** — a number format without a `.` keeps every decimal (`6,708.044`); end it with `.` for whole numbers (`'#,###.'`) or give the decimals (`'#,###.00'`). Every number placeholder also gets a thousands separator, so `{year}` shows `2,024`: use `{year.formatNumber('#')}`. Sections are split by `|`, not `;`. See "Number formats".
+45. **"EventDispatcher is disposed"** — a sprite or tooltip is used again after the element that owned it was disposed, usually by `data.setAll()`. The bullet function must create its sprite on every call, not return one made outside it. A `Tooltip` goes on the series, not on a list template such as `columns.template` (see "Shared vs per-sprite tooltip").
+46. **Ranges take `forceHidden` and `visible` from the axis** — hiding the axis labels or grid (`labels.template`, `grid.template`) also hides those of `createAxisRange()`. Set it back on the range: `rangeDataItem.get("label").set("forceHidden", false)`, the same for `get("grid")`.
+47. **Bullets aren't inside their series** — `series.set("opacity", 0)` hides the line and leaves its dots. Set `series.bulletsContainer` too, or use `series.hide()`, which hides both.
 
 ## Easing functions
 

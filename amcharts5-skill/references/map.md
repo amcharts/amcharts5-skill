@@ -239,9 +239,11 @@ polygonSeries.set("heatRules", [{
   neutral: am5.color(0xdddddd),   // polygons with no value
   key: "fill"
 }]);
-polygonSeries.mapPolygons.template.adapters.add("tooltipText", function (text, target) {
+function noData(text, target) {
   return target.dataItem && target.dataItem.get("value") == null ? "{name}: no data" : text;
-});
+}
+polygonSeries.mapPolygons.template.adapters.add("tooltipText", noData);
+polygonSeries.mapPolygons.template.adapters.add("ariaLabel", noData);   // what screen readers read, with `focusable: true` and an `ariaLabel` such as "{name}: {value}"
 ```
 
 ### MapPointSeries (markers, bubbles, labels)
@@ -299,6 +301,29 @@ var sprite = pointSeries.dataItems[0].bullets?.[0]?.get("sprite");   // the Circ
 A Container bullet with `tooltipText` gets a tooltip with no background: put `tooltipText` on a child with a fill (SKILL.md → "Shared vs per-sprite tooltip").
 
 **Points on lines as data rows:** `MapPointSeries` has `lineIdField` (default `"lineId"`), `positionOnLineField` (default `"positionOnLine"`), `autoRotateField` (default `"autoRotate"`) and `autoRotateAngleField` (default `"autoRotateAngle"`), so a point on a `MapLine` can be a plain row — `{ lineId: "jfk-lhr", positionOnLine: 0.5, autoRotate: true }`, where `lineId` is the line's data `id` in a `MapLineSeries` of the same chart — instead of `pushDataItem({ lineDataItem, positionOnLine })`. Data values of `autoRotate`/`autoRotateAngle` win over the bullet's own setting. `polygonIdField` still has **no** default — declare it as above. See "Animating bullets along lines".
+
+**Thousands of points.** Every bullet is a sprite, and the map moves all of them while it zooms: 4,500 circles zoomed at about 5 frames a second on a laptop CPU. If readers don't need each point, group them with a `ClusteredPointSeries`. If they do, paint all points in one `am5.Graphics` (about 20 frames a second for the same points) and paint it again when the map moves:
+
+```js
+var dots = chart.seriesContainer.children.push(am5.Graphics.new(root, {}));   // after the polygon series, so it is on top
+function redraw() {
+  dots.set("draw", function (display) {                  // a new function makes it redraw
+    data.forEach(function (d) {                          // { longitude, latitude, color: am5.color(...) }
+      var p = chart.convert(d);
+      display.beginPath();                               // one path per dot
+      display.beginFill(d.color, 0.7);
+      display.drawCircle(p.x, p.y, 2.5);
+      display.endFill();
+    });
+  });
+}
+["zoomLevel", "translateX", "translateY", "rotationX", "rotationY", "projection"].forEach(function (key) { chart.on(key, redraw); });
+chart.events.on("geoboundschanged", redraw);             // geodata loaded
+chart.seriesContainer.events.on("boundschanged", redraw);   // resize
+redraw();
+```
+
+The dots have no data items: for a tooltip or click, find the nearest point yourself ("Which pixels" under "Events on map elements"). On a globe, `convert()` also places points on the far side, so this suits flat projections.
 
 ### MapLineSeries (connections, routes)
 

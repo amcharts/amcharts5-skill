@@ -145,6 +145,8 @@ root.setThemes([
 ]);
 ```
 
+A dark page that isn't black: `root.interfaceColors.set("background", am5.color(0x1b2a41))` right after `setThemes()`. Otherwise parts painted in the background color show black, such as the strip between stacked Y axes with a `marginTop`.
+
 **Rule:** Only add Dark theme when background is clearly dark. Default to white/light with no Dark theme unless the user asks.
 
 ## Available themes
@@ -208,7 +210,7 @@ colors.set("colors", [am5.color(0x095256), am5.color(0x087f8c)]);
 
 A scale through several colors: `am5.Color.interpolateColors(position, [ic.get("negative"), ic.get("warning"), ic.get("positive")])` with `var ic = root.interfaceColors` (`warning` is a yellow between red `negative` and green `positive`; `Color.interpolate()` between the two has a brown middle). `Adaptive`/`Monochrome` theme settings (all off by default): `interleave` (neighbouring series differ more), `mapShade` (lighter map land), `keepContrast` (`true` = 3:1 against the background, or a ratio).
 
-3+ series in one XY chart: `chart.get("colors").set("step", 3)` or the `Colorblind` theme. Not `Dataviz`, whose first colors repeat navy and red. Lines: `strokeWidths: [2]` on the chart; `legend.markers.template.setAll({ width: 24, height: 14 })`.
+3+ series in one XY chart, or 2 that touch (stacked, clustered): `chart.get("colors").set("step", 3)` or the `Colorblind` theme. Not `Dataviz`, whose first colors repeat navy and red. Lines: `strokeWidths: [2]` on the chart; `legend.markers.template.setAll({ width: 24, height: 14 })`.
 
 Themes that reuse their list (Adaptive, Monochrome, Kelly, Material, Nord, Pastel, …, not Colorblind/Patterns/Dataviz) make each repeat round 10% lighter: `ColorSet` `repeatLightness` (HSL lightness per round, negative = darker, only with `reuse: true`). The color sets of one root share the theme's list, so whichever needs a new round first decides that round for every chart on the root. Same colors again, root-wide: `var t = am5.Theme.new(root); t.rule("ColorSet").set("repeatLightness", 0);` added last in `root.setThemes([...])`, or `repeatLightness: false` in the Adaptive/Monochrome theme settings.
 
@@ -502,6 +504,8 @@ series.columns.template.adapters.add("fill", function(fill, target) {
 });
 ```
 
+A `text` adapter on an axis' `labels.template` also changes the labels of axis ranges: return the text as it is when `target.dataItem?.get("isRange")`.
+
 ## States
 
 ```js
@@ -669,12 +673,15 @@ series.data.insertIndex(1, newItem);      // insert at index
 // Changing a data item's value directly: set the WORKING key too, or nothing moves
 xySeries.dataItems[0].setAll({ valueX: 4, valueY: 7, valueXWorking: 4, valueYWorking: 7 });
 pieSeries.dataItems[0].setAll({ value: 80, valueWorking: 80 });   // pie/funnel: valueWorking
-// dataItem.bullets is undefined until the item is drawn (not yet in datavalidated): style bullets inside the bullet function
+// dataItem.bullets and a column's dataItem.get("graphics") are undefined until the item is drawn (not yet in datavalidated):
+// style bullets inside the bullet function, columns with templateField or an adapter
 // Maps: setIndex with a new geometry switches only when interpolationDuration ends; set it to 0 for per-frame updates
 // A data item's bullets are a property: dataItem.bullets?.[0]?.get("sprite") (dataItem.get("bullets") is undefined)
 ```
 
 ## Performance
+
+Something that keeps moving gets its own `layer` (e.g. `layer: 1`): a change redraws the whole layer it is on. Set it on a bullet's sprite, since bullets don't take their series' `layer`. Thousands of points on a flat map: one `am5.Graphics` with `chart.convert()` (references/map.md "Thousands of points").
 
 No zoom animation: `interpolationDuration: 0` on the X axis and the value axis (there is no `zoomAnimation`); `zoom…(a, b, 0)` jumps. Fast streams: `interpolationDuration: 0` on series and axes, plus `root.fps = 30`. Large scatter: draw all dots in one `am5.Graphics` instead of bullets, up to about 50,000 points (references/xy.md "Scatter / Bubble chart"). No "rendered" event: `datavalidated` + one `frameended` fires before drawing ends; done = two animation frames in a row with no `root` `frameended` (helper in SKILL.md "Events"). Bar chart race: no sort setting; re-sort `series.dataItems` and `yAxis.dataItems` every 100 ms with `deltaPosition` (references/xy.md, "Bar chart race").
 
@@ -708,6 +715,7 @@ legend.data.setAll(chart.series.values);
 chart.set("cursor", am5xy.XYCursor.new(root, {
   behavior: "none"  // "zoomX", "zoomY", "zoomXY", "selectX", "selectXY", "none"
 }));
+// Many lines: chart.set("maxTooltipDistance", -1) shows only the tooltip of the line nearest the pointer
 ```
 
 ### Scrollbar (XY charts)
@@ -715,8 +723,11 @@ chart.set("cursor", am5xy.XYCursor.new(root, {
 chart.set("scrollbarX", am5.Scrollbar.new(root, {
   orientation: "horizontal"
   // autoHide: 300   // hidden while the chart is 300 px tall or less; pinch zoom takes over
+  // autoHide: 0     // keeps it on phones with ResponsiveMax (set pinchZoomX: true on the chart too)
+  // start: 0.7, end: 1   // opens zoomed in (on the scrollbar, not the axis)
 }));
 ```
+On a timeline (dates or values on X, categories on Y) set `autoZoom: false` on the X axis, or it zooms out to the data and the opening zoom is lost.
 
 ### Tooltip
 ```js
@@ -771,12 +782,21 @@ xAxis.createAxisRange(markerItem);
 markerItem.get("grid").setAll({ stroke: am5.color(0x8e44ad), strokeOpacity: 1, strokeDasharray: [2, 2] });
 markerItem.get("label").setAll({ text: "Incident", inside: true, rotation: -90, centerX: 0, centerY: am5.p100, dx: -2, dy: -6 });
 ```
+A label at the top of the plot or at its right edge: move it to `chart.plotContainer.children` and override the position the axis gives it with an adapter (`y` → `0`, `x` → `am5.p100`), see references/xy.md "Axis ranges".
 
 ### A value in the middle of a gauge
 Put the label in `chart.radarContainer`, whose (0, 0) is the center. `chart.seriesContainer` is masked to the ring, so a label there isn't drawn:
 ```js
 chart.radarContainer.children.push(am5.Label.new(root, { text: "82%", fontSize: 44, centerX: am5.p50, centerY: am5.p100 }));
 ```
+
+### Spider chart: points on the spokes
+```js
+xAxis.get("renderer").grid.template.set("location", 0.5);   // a category axis draws its grid at the category edges
+```
+
+### Histogram, bump, slope, calendar heat map, connected scatter, fan chart
+No classes of their own: built from XY series, see references/xy.md.
 
 ### A click on a flow node
 By default a click also hides the node and its links, and the diagram is laid out again. Turn that off for a click of your own:
@@ -976,6 +996,16 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 42. **Legend value without a cursor:** `legendValueText` shows only under a cursor; otherwise the value label uses `legendRangeValueText`, where `{valueY}` is empty and `{valueYClose}`/`{valueYSum}`/`{valueYHigh}`… need `calculateAggregates: true` on the series (empty, no warning).
 
 43. **Number formats:** with no `.` the decimals stay (`'#,###'` → `6,708.044`; only floating-point noise is dropped); `'#,###.'` gives whole numbers, `'#,###.00'` two decimals. Number placeholders get thousands separators (`{year}` → `2,024`; use `{year.formatNumber('#')}`). Positive|negative|zero sections use `|`, not `;`; the negative part keeps its minus unless it has the `s` modifier (`#,###|(#,###s)|'-'`); `#,###s` keeps its thousands separator. Prices: `root.numberFormatter.set("numberFormat", "#,###.00##")`, and `preferredDecimals: [0, 2]` on the price `ValueAxis` for labels in whole numbers or cents.
+
+44. **"EventDispatcher is disposed":** a sprite or tooltip used again after `data.setAll()` disposed its owner. The bullet function must create its sprite on every call, and a `Tooltip` goes on the series (or `series.mainContainer`, which a cursor doesn't use), not on `columns.template`.
+
+45. **Ranges take `forceHidden`/`visible` from the axis:** with the axis labels or grid hidden on the template, set `forceHidden: false` on the range's `get("label")` and `get("grid")`.
+
+46. **Bullets aren't inside their series:** `series.set("opacity", 0)` leaves the dots; set `series.bulletsContainer` too, or use `series.hide()`.
+
+47. **DateAxis rounds dates down to `baseInterval`:** use `day` for exact start and end dates. A line of yearly points with `connect: false` on a `day` axis then needs `autoGapCount: 400`, or nothing is drawn.
+
+48. **LineSeries colors:** set `stroke`/`fill` on the series; on `strokes.template`/`fills.template` the series' own colors win.
 
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 

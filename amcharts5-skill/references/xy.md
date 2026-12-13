@@ -102,7 +102,7 @@ chart.set("cursor", am5xy.XYCursor.new(root, {
 
 ### Scrollbar
 ```js
-chart.set("scrollbarX", am5.Scrollbar.new(root, { orientation: "horizontal" }));
+chart.set("scrollbarX", am5.Scrollbar.new(root, { orientation: "horizontal" }));   // start: 0.7, end: 1 opens the chart zoomed in
 // opposite: true puts scrollbarX below the plot / scrollbarY on the left
 // outsideAxes: true puts it beyond the axes on its side, false between them and the plot
 ```
@@ -210,6 +210,12 @@ const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
 - `groupIntervals` — array of allowed group intervals
 - `markUnitChange: true` — highlights when time unit changes on axis labels (e.g., new month)
 - `tooltipDateFormat` — format string for cursor tooltip
+
+**Dates are rounded down to the `baseInterval`.** With `{ timeUnit: "year", count: 1 }` a column from 10 April 2020 to 20 September 2021 is drawn from 1 January 2020 to 1 January 2021. For exact start and end dates set the base interval to their precision, e.g. `day`.
+
+**Yearly points on a `day` axis** (because another series needs exact dates):
+- A line with `connect: false` breaks wherever two points are more than `autoGapCount` (`1.1`) base intervals apart, so here it draws nothing. Set `autoGapCount: 400` on the series; a row with no value still breaks the line.
+- Labels stand at the start of each year. `labels.template.set("multiLocation", 0.5)` on the axis renderer centers them.
 
 **Live updates:** after `axis.set("dateFormats", {...})` (or `periodChangeDateFormats`, `minorDateFormats`) already-rendered labels keep their old text. `axis.markDirtyValues()` is not enough — call **`axis.markDirtySize()`** to make the axis re-run label formatting. Changing `groupIntervals` regroups the data.
 
@@ -363,6 +369,8 @@ series.fills.template.setAll({ visible: true, fillOpacity: 0.5, templateField: "
 ```
 Full demo: `examples/line-area/line-with-changing-color`. To color by value ranges instead (e.g. below zero), use an axis range (see "Axis ranges").
 
+**Colors go on the series:** `stroke` and `fill` in the series settings. On `strokes.template` and `fills.template` the series' own colors win, so a `stroke` or `fill` set there does nothing.
+
 ## ColumnSeries
 
 For vertical columns or horizontal bars.
@@ -443,6 +451,19 @@ series.set("tooltip", am5.Tooltip.new(root, { labelText: "{valueY}" }));
 chart.set("cursor", am5xy.XYCursor.new(root, { snapToSeries: [series] }));
 ```
 
+**Many lines:** `chart.set("maxTooltipDistance", -1)` shows one tooltip, of the line nearest the pointer. Use this instead of hover events on the lines, which are thin and hard to hit.
+
+**Putting the cursor on a value from code.** Wait until the chart is drawn (`whenRendered()` in SKILL.md, "Events"): before that the axis range can still change, and the cursor lands on another value.
+
+```js
+cursor.set("alwaysShow", true);   // keeps it in view without a pointer
+whenRendered(root, function () {
+  cursor.set("positionX", xAxis.toGlobalPosition(xAxis.valueToPosition(60)));
+});
+```
+
+On a `DateAxis`, use the middle of the interval (noon for daily data), or the tooltip may show the item before it.
+
 **Do NOT** pass `lineX`/`lineY` as constructor options to `XYCursor.new()`. Always access `cursor.lineX` / `cursor.lineY` after creation.
 
 **Easier edge selections (`clickTolerance`)** — by default a zoom/select drag can only begin inside the plot area, which makes selecting right up to an edge fiddly. `clickTolerance` widens the area where a press may *start*:
@@ -498,6 +519,10 @@ const sbSeries = scrollbar.chart.series.push(am5xy.LineSeries.new(root, {
 sbSeries.data.setAll(data);   // the preview series needs the data too
 ```
 
+**Opening zoomed in:** set `start` and `end` on the scrollbar, e.g. `am5.Scrollbar.new(root, { orientation: "horizontal", start: 0.7, end: 1 })`. With a scrollbar, the axis follows it, so `start` and `end` on the axis alone are lost. Without one, set them on the axis.
+
+**On a timeline** (dates or values on X, categories on Y) also set `autoZoom: false` on the X axis. By default it zooms to fit the data once that is in, which undoes the opening zoom.
+
 `XYChartScrollbar` has no `xAxis`/`yAxis` settings: its preview is a chart of its own, `scrollbar.chart`, so its axes go into `scrollbar.chart.xAxes`/`yAxes` as above. Axes passed to `XYChartScrollbar.new()` are never added to it, and the preview series then throws.
 
 ## Legend
@@ -552,6 +577,14 @@ am5xy.ColumnSeries.new(root, {
 });
 ```
 
+**A gap between stacked segments.** Neighbouring default colors have little contrast (1.4:1). A stroke in the background color separates the segments whatever their colors are, on phones too:
+
+```js
+series1.columns.template.setAll({   // the same on each series of the stack
+  stroke: root.interfaceColors.get("background"), strokeWidth: 2, strokeOpacity: 1
+});
+```
+
 ## Axis ranges (highlights / reference lines)
 
 ```js
@@ -580,6 +613,35 @@ xAxis.createAxisRange(markerItem);
 markerItem.get("grid").setAll({ stroke: am5.color(0x8e44ad), strokeOpacity: 1, strokeDasharray: [2, 2] });
 markerItem.get("label").setAll({ text: "Incident", inside: true, rotation: -90, centerX: 0, centerY: am5.p100, dx: -2, dy: -6 });
 ```
+
+**A label at the top of the plot, or at its right edge.** The axis sets a range label's `x` and `y`, so `x: am5.p100` does nothing. Override them with an adapter:
+
+```js
+// X axis range: label at the top of the plot, right of its line
+const launch = xAxis.makeDataItem({ value: new Date(2026, 1, 20).getTime() });
+xAxis.createAxisRange(launch);
+const top = launch.get("label");
+top.setAll({ text: "Launch", inside: true, centerX: 0, centerY: 0, paddingLeft: 6 });
+top.adapters.add("y", () => 0);
+chart.plotContainer.children.push(top);
+
+// Y axis range: label at the right end of its line
+const target = yAxis.makeDataItem({ value: 250 });
+yAxis.createAxisRange(target);
+const right = target.get("label");
+right.setAll({ text: "Target", inside: true, centerX: am5.p100, centerY: am5.p100 });
+right.adapters.add("x", () => am5.p100);
+chart.plotContainer.children.push(right);
+```
+
+**Ranges on an axis without labels or grid:** range labels and grid lines take `forceHidden` and `visible` from `labels.template` and `grid.template`. To hide the axis' own and keep the ranges', set `forceHidden: false` on the range's:
+
+```js
+yAxis.get("renderer").labels.template.set("forceHidden", true);
+lineItem.get("label").setAll({ text: "Target", forceHidden: false });
+```
+
+A `text` adapter on `labels.template` changes range labels too: return the text as it is when `target.dataItem?.get("isRange")`.
 
 ## Scatter / Bubble chart
 
@@ -741,6 +803,10 @@ series.bullets.push(function (root, series, dataItem) {
   return am5.Bullet.new(root, { locationX: 1, sprite: box, dynamic: true });   // without dynamic the label stays at its first value
 });
 ```
+
+- **The bullet function makes a new sprite on every call.** Returning one created outside it puts the same sprite on every point, and after the next `data.setAll()` the chart throws "EventDispatcher is disposed".
+- **`maskBullets: false` on a chart that zooms:** points outside the view show beside the plot. Hide them when their `x` leaves the plot: https://docs.amcharts.com/v5/tutorials/handling-bullet-masking/.
+- **Bullets aren't inside their series**, so `series.set("opacity", 0.2)` dims the line and not its dots. Dim `series.bulletsContainer` too. `series.hide()` hides both.
 
 ## Dual Y-axis (multiple value axes)
 
@@ -1004,6 +1070,145 @@ setInterval(sortCategoryAxis, 100);   // re-sort ten times a second, so overtake
 ```
 
 Rows that swap cross each other while they slide; a shorter slide (e.g. 400 ms instead of `stepDuration / 2`) roughly halves the time their labels overlap. A value label outside the bar (`centerX: am5.p0`) needs the `extraMax` room.
+
+## Histogram, bump chart, calendar heat map and other types
+
+amCharts has no class for these. They are built from XY series. Each snippet goes into the usual setup (root, themes, `chart`).
+
+### Histogram
+
+Count the values into bins yourself, then draw each bin as a column between its two edges on a `ValueAxis`:
+
+```js
+const step = 5, bins = new Map();   // values: an array of numbers
+for (const v of values) { const from = Math.floor(v / step) * step; bins.set(from, (bins.get(from) || 0) + 1); }
+const data = [...bins].map(([from, count]) => ({ from, to: from + step, count }));
+
+const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererX.new(root, {}) }));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, maxPrecision: 0, renderer: am5xy.AxisRendererY.new(root, {}) }));
+const series = chart.series.push(am5xy.ColumnSeries.new(root, {
+  xAxis, yAxis, clustered: false, openValueXField: "from", valueXField: "to", valueYField: "count"
+}));
+series.columns.template.setAll({
+  width: am5.percent(100), stroke: root.interfaceColors.get("background"), strokeWidth: 1,
+  tooltipText: "{openValueX}–{valueX}: {valueY}"
+});
+series.data.setAll(data);
+```
+
+### Bump chart (ranking over time) and slope chart
+
+A line per name, rank 1 at the top, and the name at the line's end:
+
+```js
+const chart = root.container.children.push(am5xy.XYChart.new(root, { paddingRight: 80 }));   // room for the names
+const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
+  baseInterval: { timeUnit: "year", count: 1 }, renderer: am5xy.AxisRendererX.new(root, {})
+}));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+  min: 0, max: 11, strictMinMax: true, maxPrecision: 0,   // ranks 1 to 10
+  renderer: am5xy.AxisRendererY.new(root, { inversed: true })
+}));
+for (const [name, rows] of Object.entries(rankings)) {   // { Anna: [{ date, rank }, …], … }
+  const series = chart.series.push(am5xy.SmoothedXLineSeries.new(root, {
+    name, xAxis, yAxis, valueXField: "date", valueYField: "rank", maskBullets: false
+  }));
+  series.strokes.template.set("strokeWidth", 3);
+  series.bullets.push((root, series) => am5.Bullet.new(root, {
+    sprite: am5.Circle.new(root, { radius: 5, fill: series.get("fill") })
+  }));
+  series.bullets.push((root, series, dataItem) => {
+    if (dataItem !== series.dataItems[series.dataItems.length - 1]) return;   // the last point only
+    return am5.Bullet.new(root, { sprite: am5.Label.new(root, {
+      text: "{name}", populateText: true, centerY: am5.p50, paddingLeft: 10, fill: series.get("fill")
+    }) });
+  });
+  series.data.setAll(rows);
+}
+```
+
+For the S-shaped curves of a typical bump chart, level at every point, use a `LineSeries` with `curveFactory: d3.curveBumpX` from the `d3-shape` package. A slope chart is the same with two points on a `CategoryAxis` and a label at each.
+
+### Calendar heat map
+
+A column per day: its week on a `DateAxis`, its weekday on a `CategoryAxis`:
+
+```js
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const data = rows.map(({ date, value }) => {   // date: a timestamp at midnight
+  const d = new Date(date), n = (d.getDay() + 6) % 7;
+  return {
+    date, value, day: days[n],
+    week: new Date(d.getFullYear(), d.getMonth(), d.getDate() - n).getTime(),
+    weekEnd: new Date(d.getFullYear(), d.getMonth(), d.getDate() - n + 7).getTime()
+  };
+});
+const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
+  baseInterval: { timeUnit: "day", count: 1 }, renderer: am5xy.AxisRendererX.new(root, {})
+}));
+const yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, {
+  categoryField: "day", renderer: am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 1 })
+}));
+yAxis.data.setAll(days.map((day) => ({ day })));
+xAxis.get("renderer").grid.template.set("forceHidden", true);
+yAxis.get("renderer").grid.template.set("forceHidden", true);
+const series = chart.series.push(am5xy.ColumnSeries.new(root, {
+  xAxis, yAxis, clustered: false, openValueXField: "week", valueXField: "weekEnd", categoryYField: "day",
+  valueField: "value", calculateAggregates: true
+}));
+series.columns.template.setAll({
+  height: am5.percent(100), stroke: root.interfaceColors.get("background"), strokeWidth: 2, strokeOpacity: 1,
+  tooltipText: "{date.formatDate('MMM d')}: {value}"
+});
+series.set("heatRules", [{
+  target: series.columns.template, dataField: "value", key: "fill", min: am5.color(0xe3f2e1), max: am5.color(0x1b5e20)
+}]);
+series.data.setAll(data);
+```
+
+### Connected scatter plot
+
+A `LineSeries` on two `ValueAxis`es. It joins the points in data order, so sort them by time, and label them with it:
+
+```js
+const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererX.new(root, {}) }));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererY.new(root, {}) }));
+const series = chart.series.push(am5xy.LineSeries.new(root, { xAxis, yAxis, valueXField: "x", valueYField: "y" }));
+series.bullets.push((root, series) => am5.Bullet.new(root, {
+  sprite: am5.Circle.new(root, { radius: 5, fill: series.get("fill") })
+}));
+series.bullets.push((root) => am5.Bullet.new(root, {
+  sprite: am5.Label.new(root, { text: "{year}", populateText: true, centerX: am5.p50, centerY: am5.p100, dy: -4 })
+}));
+series.data.setAll(data);   // [{ x: 4.2, y: 18, year: "2018" }, …]; year is a string, or it shows as 2,018
+```
+
+### Fan chart (forecast with uncertainty bands)
+
+A band per range, each a `LineSeries` with a low and a high value and no line, then the lines on top:
+
+```js
+// data: [{ date, value }, …, { date, value, forecast, p10, p25, p75, p90 }, { date, forecast, p10, p25, p75, p90 }, …]
+// The last actual row has the forecast and the bands too, all equal to its value, so the parts join
+const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
+  baseInterval: { timeUnit: "month", count: 1 }, renderer: am5xy.AxisRendererX.new(root, {})
+}));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererY.new(root, {}) }));
+const color = chart.get("colors").getIndex(0);
+for (const [low, high] of [["p10", "p90"], ["p25", "p75"]]) {
+  const band = chart.series.push(am5xy.LineSeries.new(root, {
+    xAxis, yAxis, valueXField: "date", openValueYField: low, valueYField: high, fill: color
+  }));
+  band.strokes.template.set("forceHidden", true);
+  band.fills.template.setAll({ visible: true, fillOpacity: 0.2 });
+  band.data.setAll(data);
+}
+const actual = chart.series.push(am5xy.LineSeries.new(root, { xAxis, yAxis, valueXField: "date", valueYField: "value", stroke: color }));
+const forecast = chart.series.push(am5xy.LineSeries.new(root, { xAxis, yAxis, valueXField: "date", valueYField: "forecast", stroke: color }));
+forecast.strokes.template.set("strokeDasharray", [4, 4]);
+actual.data.setAll(data);
+forecast.data.setAll(data);
+```
 
 ---
 
