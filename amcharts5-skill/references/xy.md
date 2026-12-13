@@ -211,11 +211,11 @@ const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
 - `markUnitChange: true` — highlights when time unit changes on axis labels (e.g., new month)
 - `tooltipDateFormat` — format string for cursor tooltip
 
-**Dates are rounded down to the `baseInterval`.** With `{ timeUnit: "year", count: 1 }` a column from 10 April 2020 to 20 September 2021 is drawn from 1 January 2020 to 1 January 2021. For exact start and end dates set the base interval to their precision, e.g. `day`.
+**Dates are rounded down to the `baseInterval`.** With `{ timeUnit: "year", count: 1 }`, 10 April 2020 and 20 September 2020 are the same place on the axis. For exact start and end dates set the base interval to their precision, e.g. `day`.
 
 **Yearly points on a `day` axis** (because another series needs exact dates):
 - A line with `connect: false` breaks wherever two points are more than `autoGapCount` (`1.1`) base intervals apart, so here it draws nothing. Set `autoGapCount: 400` on the series; a row with no value still breaks the line.
-- Labels stand at the start of each year. `labels.template.set("multiLocation", 0.5)` on the axis renderer centers them.
+- With a label for every year, each stands in the middle of its year, half a year right of a point dated 1 January. `labels.template.set("location", 0)` on the axis renderer puts it under the point.
 
 **Live updates:** after `axis.set("dateFormats", {...})` (or `periodChangeDateFormats`, `minorDateFormats`) already-rendered labels keep their old text. `axis.markDirtyValues()` is not enough — call **`axis.markDirtySize()`** to make the axis re-run label formatting. Changing `groupIntervals` regroups the data.
 
@@ -620,18 +620,18 @@ markerItem.get("label").setAll({ text: "Incident", inside: true, rotation: -90, 
 // X axis range: label at the top of the plot, right of its line
 const launch = xAxis.makeDataItem({ value: new Date(2026, 1, 20).getTime() });
 xAxis.createAxisRange(launch);
-const top = launch.get("label");
-top.setAll({ text: "Launch", inside: true, centerX: 0, centerY: 0, paddingLeft: 6 });
-top.adapters.add("y", () => 0);
-chart.plotContainer.children.push(top);
+const launchLabel = launch.get("label");
+launchLabel.setAll({ text: "Launch", inside: true, centerX: 0, centerY: 0, paddingLeft: 6 });
+launchLabel.adapters.add("y", () => 0);
+chart.plotContainer.children.push(launchLabel);
 
 // Y axis range: label at the right end of its line
 const target = yAxis.makeDataItem({ value: 250 });
 yAxis.createAxisRange(target);
-const right = target.get("label");
-right.setAll({ text: "Target", inside: true, centerX: am5.p100, centerY: am5.p100 });
-right.adapters.add("x", () => am5.p100);
-chart.plotContainer.children.push(right);
+const targetLabel = target.get("label");
+targetLabel.setAll({ text: "Target", inside: true, centerX: am5.p100, centerY: am5.p100 });
+targetLabel.adapters.add("x", () => am5.p100);
+chart.plotContainer.children.push(targetLabel);
 ```
 
 **Ranges on an axis without labels or grid:** range labels and grid lines take `forceHidden` and `visible` from `labels.template` and `grid.template`. To hide the axis' own and keep the ranges', set `forceHidden: false` on the range's:
@@ -1073,14 +1073,15 @@ Rows that swap cross each other while they slide; a shorter slide (e.g. 400 ms i
 
 ## Histogram, bump chart, calendar heat map and other types
 
-amCharts has no class for these. They are built from XY series. Each snippet goes into the usual setup (root, themes, `chart`).
+amCharts has no class for these. They are built from XY series. Each snippet goes into the usual setup (root, themes, `chart`) and runs with its sample data: replace that with yours.
 
 ### Histogram
 
-Count the values into bins yourself, then draw each bin as a column between its two edges on a `ValueAxis`:
+Count the values into bins yourself, then draw each bin as a column between its two edges on a `ValueAxis` (`step` is a bin's width):
 
 ```js
-const step = 5, bins = new Map();   // values: an array of numbers
+const values = [12, 14, 15, 17, 18, 18, 19, 21, 22, 22, 23, 24, 26, 27, 31, 38];
+const step = 5, bins = new Map();
 for (const v of values) { const from = Math.floor(v / step) * step; bins.set(from, (bins.get(from) || 0) + 1); }
 const data = [...bins].map(([from, count]) => ({ from, to: from + step, count }));
 
@@ -1096,22 +1097,29 @@ series.columns.template.setAll({
 series.data.setAll(data);
 ```
 
-### Bump chart (ranking over time) and slope chart
+### Bump chart (ranking over time)
 
 A line per name, rank 1 at the top, and the name at the line's end:
 
 ```js
+const years = ["2021", "2022", "2023", "2024", "2025"];
+const rankings = {   // a rank for each year, null for a year without one
+  Anna: [3, 2, 1, 1, 2], Ben: [1, 1, 2, 4, 4], Cara: [2, 3, 3, 2, 1], Dan: [null, 4, 4, 3, 3]
+};
 const chart = root.container.children.push(am5xy.XYChart.new(root, { paddingRight: 80 }));   // room for the names
-const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
-  baseInterval: { timeUnit: "year", count: 1 }, renderer: am5xy.AxisRendererX.new(root, {})
+chart.get("colors").set("step", 3);
+const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
+  categoryField: "year", renderer: am5xy.AxisRendererX.new(root, {})
 }));
+xAxis.data.setAll(years.map((year) => ({ year })));
 const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
-  min: 0, max: 11, strictMinMax: true, maxPrecision: 0,   // ranks 1 to 10
+  min: 0, max: Math.max(...Object.values(rankings).flat()) + 1, strictMinMax: true, maxPrecision: 0,
   renderer: am5xy.AxisRendererY.new(root, { inversed: true })
 }));
-for (const [name, rows] of Object.entries(rankings)) {   // { Anna: [{ date, rank }, …], … }
+yAxis.get("renderer").labels.template.setAll({ minPosition: 0.01, maxPosition: 0.99 });   // no labels for 0 and the maximum
+for (const [name, ranks] of Object.entries(rankings)) {
   const series = chart.series.push(am5xy.SmoothedXLineSeries.new(root, {
-    name, xAxis, yAxis, valueXField: "date", valueYField: "rank", maskBullets: false
+    name, xAxis, yAxis, categoryXField: "year", valueYField: "rank", maskBullets: false
   }));
   series.strokes.template.set("strokeWidth", 3);
   series.bullets.push((root, series) => am5.Bullet.new(root, {
@@ -1123,19 +1131,58 @@ for (const [name, rows] of Object.entries(rankings)) {   // { Anna: [{ date, ran
       text: "{name}", populateText: true, centerY: am5.p50, paddingLeft: 10, fill: series.get("fill")
     }) });
   });
-  series.data.setAll(rows);
+  series.data.setAll(ranks.map((rank, i) => ({ year: years[i], rank })).filter((row) => row.rank));
 }
 ```
 
-For the S-shaped curves of a typical bump chart, level at every point, use a `LineSeries` with `curveFactory: d3.curveBumpX` from the `d3-shape` package. A slope chart is the same with two points on a `CategoryAxis` and a label at each.
+For the S-shaped curves of a typical bump chart, level at every point, use a `LineSeries` with `curveFactory: d3.curveBumpX` from the `d3-shape` package.
+
+### Slope chart
+
+A line per name between two points in time, with the name and the value at both ends:
+
+```js
+const data = [
+  { name: "Anna", before: 42, after: 61 }, { name: "Ben", before: 55, after: 48 },
+  { name: "Cara", before: 30, after: 37 }, { name: "Dan", before: 66, after: 72 }
+];
+const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
+  categoryField: "when", renderer: am5xy.AxisRendererX.new(root, {})
+}));
+xAxis.data.setAll([{ when: "2024" }, { when: "2025" }]);
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererY.new(root, {}) }));
+yAxis.get("renderer").labels.template.set("forceHidden", true);   // the values are next to the points
+yAxis.get("renderer").grid.template.set("forceHidden", true);
+chart.get("colors").set("step", 3);
+for (const { name, before, after } of data) {
+  const series = chart.series.push(am5xy.LineSeries.new(root, {
+    name, xAxis, yAxis, categoryXField: "when", valueYField: "value", maskBullets: false
+  }));
+  series.strokes.template.set("strokeWidth", 2);
+  series.bullets.push((root, series) => am5.Bullet.new(root, {
+    sprite: am5.Circle.new(root, { radius: 4, fill: series.get("fill") })
+  }));
+  series.bullets.push((root, series, dataItem) => {
+    const left = dataItem === series.dataItems[0];
+    return am5.Bullet.new(root, { sprite: am5.Label.new(root, {
+      text: left ? "{name} {valueY}" : "{valueY} {name}", populateText: true, fill: series.get("fill"),
+      centerX: left ? am5.p100 : am5.p0, centerY: am5.p50, paddingLeft: 10, paddingRight: 10
+    }) });
+  });
+  series.data.setAll([{ when: "2024", value: before }, { when: "2025", value: after }]);
+}
+```
 
 ### Calendar heat map
 
 A column per day: its week on a `DateAxis`, its weekday on a `CategoryAxis`:
 
 ```js
+const rows = [];   // date: the day's midnight in local time, as a timestamp
+for (let i = 1; i <= 365; i++) rows.push({ date: new Date(2026, 0, i).getTime(), value: Math.round(Math.random() * 10) });
+
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const data = rows.map(({ date, value }) => {   // date: a timestamp at midnight
+const data = rows.map(({ date, value }) => {
   const d = new Date(date), n = (d.getDay() + 6) % 7;
   return {
     date, value, day: days[n],
@@ -1171,8 +1218,13 @@ series.data.setAll(data);
 A `LineSeries` on two `ValueAxis`es. It joins the points in data order, so sort them by time, and label them with it:
 
 ```js
-const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererX.new(root, {}) }));
-const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererY.new(root, {}) }));
+const data = [   // in time order; year is a string, or it shows as 2,021
+  { x: 4.2, y: 18, year: "2020" }, { x: 5.1, y: 21, year: "2021" }, { x: 6.4, y: 20, year: "2022" },
+  { x: 6.0, y: 25, year: "2023" }, { x: 7.3, y: 28, year: "2024" }, { x: 8.1, y: 26, year: "2025" }
+];
+// extraMin and extraMax leave room for the labels of the outer points
+const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { extraMin: 0.1, extraMax: 0.1, renderer: am5xy.AxisRendererX.new(root, {}) }));
+const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { extraMax: 0.1, renderer: am5xy.AxisRendererY.new(root, {}) }));
 const series = chart.series.push(am5xy.LineSeries.new(root, { xAxis, yAxis, valueXField: "x", valueYField: "y" }));
 series.bullets.push((root, series) => am5.Bullet.new(root, {
   sprite: am5.Circle.new(root, { radius: 5, fill: series.get("fill") })
@@ -1180,7 +1232,7 @@ series.bullets.push((root, series) => am5.Bullet.new(root, {
 series.bullets.push((root) => am5.Bullet.new(root, {
   sprite: am5.Label.new(root, { text: "{year}", populateText: true, centerX: am5.p50, centerY: am5.p100, dy: -4 })
 }));
-series.data.setAll(data);   // [{ x: 4.2, y: 18, year: "2018" }, …]; year is a string, or it shows as 2,018
+series.data.setAll(data);
 ```
 
 ### Fan chart (forecast with uncertainty bands)
@@ -1188,8 +1240,15 @@ series.data.setAll(data);   // [{ x: 4.2, y: 18, year: "2018" }, …]; year is a
 A band per range, each a `LineSeries` with a low and a high value and no line, then the lines on top:
 
 ```js
-// data: [{ date, value }, …, { date, value, forecast, p10, p25, p75, p90 }, { date, forecast, p10, p25, p75, p90 }, …]
-// The last actual row has the forecast and the bands too, all equal to its value, so the parts join
+const month = (m) => new Date(2026, m, 1).getTime();
+const data = [
+  { date: month(0), value: 100 }, { date: month(1), value: 104 }, { date: month(2), value: 103 },
+  // the last actual value is also the start of the forecast and of the bands, so the parts join
+  { date: month(3), value: 108, forecast: 108, p10: 108, p25: 108, p75: 108, p90: 108 },
+  { date: month(4), forecast: 110, p10: 104, p25: 107, p75: 113, p90: 116 },
+  { date: month(5), forecast: 112, p10: 101, p25: 107, p75: 117, p90: 123 },
+  { date: month(6), forecast: 115, p10: 99, p25: 108, p75: 122, p90: 131 }
+];
 const xAxis = chart.xAxes.push(am5xy.DateAxis.new(root, {
   baseInterval: { timeUnit: "month", count: 1 }, renderer: am5xy.AxisRendererX.new(root, {})
 }));

@@ -165,7 +165,10 @@ const series = chart.series.push(am5radar.RadarColumnSeries.new(root, {
   openValueYField: "ringFrom", valueYField: "ringTo",
   valueField: "value", calculateAggregates: true
 }));
-series.columns.template.setAll({ width: am5.p100, tooltipText: "{value}" });
+series.columns.template.setAll({
+  width: am5.p100, tooltipText: "{value}",
+  stroke: root.interfaceColors.get("background"), strokeWidth: 1, strokeOpacity: 1
+});
 series.set("heatRules", [{
   target: series.columns.template, dataField: "value", key: "fill",
   min: am5.color(0xfff0d0), max: am5.color(0xb3261e)
