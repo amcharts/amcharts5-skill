@@ -1114,7 +1114,7 @@ const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
 xAxis.data.setAll(years.map((year) => ({ year })));
 const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, {
   min: 0, max: Math.max(...Object.values(rankings).flat()) + 1, strictMinMax: true, maxPrecision: 0,
-  renderer: am5xy.AxisRendererY.new(root, { inversed: true })
+  renderer: am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 20 })
 }));
 yAxis.get("renderer").labels.template.setAll({ minPosition: 0.01, maxPosition: 0.99 });   // no labels for 0 and the maximum
 for (const [name, ranks] of Object.entries(rankings)) {
@@ -1123,7 +1123,7 @@ for (const [name, ranks] of Object.entries(rankings)) {
   }));
   series.strokes.template.set("strokeWidth", 3);
   series.bullets.push((root, series) => am5.Bullet.new(root, {
-    sprite: am5.Circle.new(root, { radius: 5, fill: series.get("fill") })
+    sprite: am5.Circle.new(root, { radius: 5, fill: series.get("fill"), tooltipText: "{name}: {valueY}" })
   }));
   series.bullets.push((root, series, dataItem) => {
     if (dataItem !== series.dataItems[series.dataItems.length - 1]) return;   // the last point only
@@ -1149,6 +1149,7 @@ const data = [
 const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, {
   categoryField: "when", renderer: am5xy.AxisRendererX.new(root, {})
 }));
+xAxis.get("renderer").grid.template.set("location", 0.5);   // a line at each point in time
 xAxis.data.setAll([{ when: "2024" }, { when: "2025" }]);
 const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { renderer: am5xy.AxisRendererY.new(root, {}) }));
 yAxis.get("renderer").labels.template.set("forceHidden", true);   // the values are next to the points
@@ -1160,7 +1161,7 @@ for (const { name, before, after } of data) {
   }));
   series.strokes.template.set("strokeWidth", 2);
   series.bullets.push((root, series) => am5.Bullet.new(root, {
-    sprite: am5.Circle.new(root, { radius: 4, fill: series.get("fill") })
+    sprite: am5.Circle.new(root, { radius: 4, fill: series.get("fill"), tooltipText: "{name}: {valueY}" })
   }));
   series.bullets.push((root, series, dataItem) => {
     const left = dataItem === series.dataItems[0];
@@ -1173,13 +1174,15 @@ for (const { name, before, after } of data) {
 }
 ```
 
+**Long names, or values close together:** ResponsiveMax hides a label that is cut off or overlaps another, here and in the bump chart. Make room with `paddingLeft` and `paddingRight` on the chart. The tooltips on the points name the lines whose labels don't fit.
+
 ### Calendar heat map
 
 A column per day: its week on a `DateAxis`, its weekday on a `CategoryAxis`:
 
 ```js
 const rows = [];   // date: the day's midnight in local time, as a timestamp
-for (let i = 1; i <= 365; i++) rows.push({ date: new Date(2026, 0, i).getTime(), value: Math.round(Math.random() * 10) });
+for (let i = 1; i <= 365; i++) rows.push({ date: new Date(2026, 0, i).getTime(), value: Math.round(5 + 5 * Math.sin(i / 20)) });
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const data = rows.map(({ date, value }) => {
