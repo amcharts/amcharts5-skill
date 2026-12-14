@@ -730,7 +730,7 @@ chart.set("scrollbarX", am5.Scrollbar.new(root, {
 }));
 ```
 On a vertical scrollbar `0` is the top.
-A value or date axis opposite a category or date axis also needs `autoZoom: false` to open zoomed in (the X axis of a timeline, the value axis of a date or category chart), or it zooms out to the data and the opening zoom is lost.
+A value or date axis opposite a category, date or duration axis also needs `autoZoom: false` to open zoomed in (the X axis of a timeline, the value axis of a date or category chart), or it zooms out to the data and the opening zoom is lost.
 
 ### Tooltip
 ```js
