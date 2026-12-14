@@ -1319,6 +1319,7 @@ onMount(() => { const root = am5.Root.new(chartdiv); /* ... */ return () => root
 45. **"EventDispatcher is disposed"** — a sprite or tooltip is used again after the element that owned it was disposed, usually by `data.setAll()`. The bullet function must create its sprite on every call, not return one made outside it. A `Tooltip` goes on the series, not on a list template such as `columns.template` (see "Shared vs per-sprite tooltip").
 46. **Ranges take `forceHidden` and `visible` from the axis** — hiding the axis labels or grid (`labels.template`, `grid.template`) also hides those of `createAxisRange()`. Set it back on the range: `rangeDataItem.get("label").set("forceHidden", false)`, the same for `get("grid")`.
 47. **Bullets aren't inside their series** — `series.set("opacity", 0)` hides the line and leaves its dots. Set `series.bulletsContainer` too, or use `series.hide()`, which hides both.
+48. **A box behind each label needs a background per label** — a `background` in `labels.template.setAll()` is one element, so at most one label gets it. Create it in `setup`, which runs for every new label, and set it before the data: `labels.template.setup = (label) => { label.set("background", am5.RoundedRectangle.new(root, { fill: am5.color(0xeeeeee) })); };`. The same for axis, pie, legend and word cloud labels.
 
 ## Easing functions
 

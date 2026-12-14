@@ -1010,6 +1010,8 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 
 48. **LineSeries colors:** set `stroke`/`fill` on the series; on `strokes.template`/`fills.template` the series' own colors win.
 
+49. **A box behind each label needs a background per label:** a `background` in `labels.template.setAll()` is one element, so at most one label gets it. Before the data: `labels.template.setup = (label) => { label.set("background", am5.RoundedRectangle.new(root, { fill: am5.color(0xeeeeee) })); };`.
+
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 
 In a framework app, use amCharts' package for it (react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3, react-native 5.0.8, which loads 5.25.1; the web ones need amCharts 5.21.4+) instead of hand-written mount/dispose code. It makes the chart when its element is there, disposes it with the component, and loads the library in the browser only, so server rendering works (Next.js, Nuxt, SvelteKit, Angular SSR). Install it with the library: `npm install @amcharts/amcharts5 @amcharts/amcharts5-react`.

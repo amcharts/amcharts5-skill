@@ -156,13 +156,14 @@ am5wc.WordCloud.new(root, {
 
 ## Labels with opaque backgrounds
 
-Nesting lets small words sit inside the gaps of larger ones, which looks wrong once labels have a solid background — the background rectangles slide over neighbors. Turn nesting off so whole bounding boxes are packed:
+Nesting lets small words sit inside the gaps of larger ones, which looks wrong once labels have a solid background — the background rectangles slide over neighbors. Turn nesting off, so words are packed by their boxes, not by their letters:
 
 ```js
 series.set("allowNesting", false);
-series.labels.template.setAll({
-  background: am5.RoundedRectangle.new(root, { fill: am5.color(0x1f2933), fillOpacity: 1 })
-});
+// setup runs for every word: each needs a box of its own. Set it before the data.
+series.labels.template.setup = function (label) {
+  label.set("background", am5.RoundedRectangle.new(root, { fill: am5.color(0xeeeeee) }));
+};
 ```
 
 ## Layout and labels
