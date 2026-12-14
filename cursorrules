@@ -729,7 +729,8 @@ chart.set("scrollbarX", am5.Scrollbar.new(root, {
   // start: 0.7, end: 1   // opens zoomed in (on the scrollbar, not the axis)
 }));
 ```
-On a timeline (dates or values on X, categories on Y) set `autoZoom: false` on the X axis, or it zooms out to the data and the opening zoom is lost.
+On a vertical scrollbar `0` is the top.
+A value or date axis opposite a category or date axis also needs `autoZoom: false` to open zoomed in (the X axis of a timeline, the value axis of a date or category chart), or it zooms out to the data and the opening zoom is lost.
 
 ### Tooltip
 ```js
