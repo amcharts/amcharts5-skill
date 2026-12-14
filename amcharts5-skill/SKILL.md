@@ -19,7 +19,7 @@ metadata:
   category: code
   tags: [charts, maps]
   documentation: https://docs.amcharts.com/v5/
-  support: contact@amcharts.com
+  support: info@amcharts.com
 ---
 
 # amCharts 5
