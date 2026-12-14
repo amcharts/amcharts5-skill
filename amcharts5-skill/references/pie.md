@@ -96,12 +96,14 @@ series.labels.template.setAll({
   text: "{category}"
 });
 
-// Inside labels
+// Labels inside the slices
+series.set("alignLabels", false);   // aligned labels stay beside the pie, even with inside: true
 series.labels.template.setAll({
   inside: true,
-  radius: 10,
-  text: "{valuePercentTotal.formatNumber('0')}%"
+  radius: 25,   // from the slice's outer edge to the middle of the label
+  text: "{valuePercentTotal.formatNumber('#.')}%"
 });
+series.ticks.template.set("forceHidden", true);
 
 // Hide labels
 series.labels.template.set("forceHidden", true);

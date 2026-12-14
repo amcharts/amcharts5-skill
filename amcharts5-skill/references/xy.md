@@ -521,7 +521,7 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 
 **Opening zoomed in:** set `start` and `end` on the scrollbar, e.g. `am5.Scrollbar.new(root, { orientation: "horizontal", start: 0.7, end: 1 })`. With a scrollbar, the axis follows it, so `start` and `end` on the axis alone are lost. Without one, set them on the axis. On a vertical scrollbar `0` is the top, so `start: 0, end: 0.3` opens on the top 30% of the plot.
 
-**A value or date axis opposite a category, date or duration axis** also needs `autoZoom: false` to open zoomed in: the X axis of a timeline (dates or values on X, categories on Y), or the value axis of a date or category chart. By default it zooms to fit the data once that is in, which undoes the opening zoom. With it, the axis also keeps its range when the other axis zooms.
+**A value or date axis opposite a category, date or duration axis** also needs `autoZoom: false` to open zoomed in: the X axis of a timeline (dates or values on X, categories on Y), or the value axis of a date or category chart. By default it zooms to fit the data once that is in, which undoes the opening zoom. With it, the axis also keeps its range when the other axis zooms. A cursor with `behavior: "zoomXY"` needs it too: without it, a date or category chart zooms only along X.
 
 `XYChartScrollbar` has no `xAxis`/`yAxis` settings: its preview is a chart of its own, `scrollbar.chart`, so its axes go into `scrollbar.chart.xAxes`/`yAxes` as above. Axes passed to `XYChartScrollbar.new()` are never added to it, and the preview series then throws.
 
