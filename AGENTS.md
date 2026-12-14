@@ -5,7 +5,7 @@ The skill teaches AI assistants to write amCharts 5 code.
 - `amcharts5-skill/references/*.md`: one reference per chart family, plus JSON configs and UI elements.
 - `cursorrules`: the same guidance in one file for Cursor and other tools that take a single rules file. When a rule changes in SKILL.md or a reference, change it in `cursorrules` too.
 
-The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the references, and builds the Claude and ChatGPT plugins from them. Its `AGENTS.md` describes that side. Releases are done by the amCharts team.
+The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the references, and builds the ChatGPT plugin from them. The Claude plugin has a short skill of its own, which uses the server. The MCP repo's `AGENTS.md` describes that side. Releases are done by the amCharts team.
 
 ## Rules for what the skill says
 
@@ -22,7 +22,6 @@ The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the re
   - Changelog prose is not proof.
 - **Every chart example** starts with `am5themes_Animated` and `am5themes_ResponsiveMax`, with a palette or `Dark` after them. The exception is `Micro` sparklines, which keep `Micro` alone.
 - **Write plainly.** Short sentences, current behaviour, lists and tables for options and steps. Say what to do, not what changed.
-- **Anthropic's plugin directory scans SKILL.md.** It refuses the Claude plugin ("Package registry redirected") when a paragraph has the word "npm" and also sets a config with `=` (e.g. `element.config = {…}`): it reads that as an npm registry setting. In such a paragraph write "ES module imports" or "in a bundled app" instead of "npm". Only the directory's scan of the tracked branch runs this check, not the portal's Validate or `claude plugin validate`.
 
 ## Changing the skill
 
@@ -30,5 +29,5 @@ The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the re
 - **Review.** Have changes reviewed before they go out, by someone or an independent agent other than the author.
 - **Commits.** No AI attribution trailers.
 - **In the MCP repo** (where this repo is the `amcharts5-skill/` submodule):
-  - run `npm run build:plugin` after each skill commit. The MCP repo's `npm test` fails while its plugin copy differs from the skill;
+  - commit the new submodule pointer there after each skill commit;
   - push the skill with `git push origin HEAD:main`.
