@@ -462,7 +462,7 @@ whenRendered(root, function () {
 });
 ```
 
-On a `DateAxis`, use the middle of the interval (noon for daily data). At its start, the series' tooltip shows the item before it.
+On a `DateAxis`, use the middle of the interval (noon for daily data): the series draws its points there by default.
 
 **Do NOT** pass `lineX`/`lineY` as constructor options to `XYCursor.new()`. Always access `cursor.lineX` / `cursor.lineY` after creation.
 
