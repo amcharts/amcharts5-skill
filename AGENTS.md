@@ -5,7 +5,7 @@ The skill teaches AI assistants to write amCharts 5 code.
 - `amcharts5-skill/references/*.md`: one reference per chart family, plus JSON configs and UI elements.
 - `cursorrules`: the same guidance in one file for Cursor and other tools that take a single rules file. When a rule changes in SKILL.md or a reference, change it in `cursorrules` too.
 
-The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the references, and builds the ChatGPT plugin from them. The Claude plugin has a short skill of its own, which uses the server. The MCP repo's `AGENTS.md` describes that side. Releases are done by the amCharts team.
+The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the references. The Claude and ChatGPT plugins have a short skill of their own, which uses the server. The MCP repo's `AGENTS.md` describes that side. Releases are done by the amCharts team.
 
 ## Rules for what the skill says
 
