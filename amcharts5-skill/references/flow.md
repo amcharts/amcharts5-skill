@@ -65,7 +65,8 @@ const series = root.container.children.push(
     nodeAlign: "justify",         // "left" | "right" | "center" | "justify"
     nodeWidth: 10,                // pixel width of nodes
     nodePadding: 10,              // pixel gap between nodes
-    minSize: 0.01                 // min node size as fraction of total
+    minSize: 0.01,                // min node size as fraction of total
+    paddingRight: 100             // room for the last column's labels, which sit right of its nodes
   })
 );
 
@@ -120,6 +121,8 @@ series.appear(1000);
 | `nodeWidth` | number | Width of nodes in pixels (default: 10) |
 | `nodePadding` | number | Gap between nodes (default: 10) |
 | `linkSort` | function \| null | Custom link sort, `null` for no sorting |
+| `paddingRight` | number | Room for the last column's labels, which sit right of its nodes outside the plot. Without it they are cut off at the chart's edge |
+| `paddingBottom` | number | The same for `orientation: "vertical"`, where the last row's labels sit below its nodes |
 
 ### Link colors and highlighting connected links
 
@@ -414,7 +417,8 @@ root.dispose();
       valueField: "value",
       nodeAlign: "justify",
       nodeWidth: 12,
-      nodePadding: 15
+      nodePadding: 15,
+      paddingRight: 90 // room for the last column's labels
     }));
 
     series.nodes.rectangles.template.setAll({
@@ -542,7 +546,8 @@ root.dispose();
       orientation: "vertical",
       nodeAlign: "center",
       nodeWidth: 8,
-      nodePadding: 20
+      nodePadding: 20,
+      paddingBottom: 30 // room for the last row's labels
     }));
 
     series.nodes.rectangles.template.setAll({
