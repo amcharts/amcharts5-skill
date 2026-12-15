@@ -29,7 +29,7 @@ What code passes to `.new(root, { … })` goes into `settings` here, unchanged. 
 | Word cloud | `wc.js` |
 | Venn | `venn.js` |
 
-All files are at `https://cdn.amcharts.com/lib/5/`, and under the npm package's `dist/` on jsDelivr and unpkg (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/`, one pinned version for all; SKILL.md "Plain HTML, no bundler"). Theme files, e.g. `themes/Animated.js`, go after the chart packages.
+All files are at `https://cdn.amcharts.com/lib/5/`, and under the npm package's `dist/` on jsDelivr and unpkg (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.2/dist/`, one pinned version for all; SKILL.md "Plain HTML, no bundler"). Theme files, e.g. `themes/Animated.js`, go after the chart packages.
 
 ## The rules
 
@@ -127,7 +127,7 @@ A bare hex string is wrong: `"fill": "#e05a47"` is read as a ref and fails with 
 
 The parser reads every string in `settings`, `properties`, `states` and arrays. A string there that starts with `#` or `@` is a ref. A label text `"#1 product"` fails with "Could not find ref #1 product". Double the first character to mean the text itself: `"##1 product"`, `"@@team"`. Strings in data rows without `"__parse": true` are not read, so they need no escaping.
 
-Built-in `@` refs: `@root` (the Root), `@colors` (the theme's palette), `@series` (inside a series' `properties.bullets`), `@axis` (inside an axis's `properties.bullet`), and `@self`, the object being configured, e.g. `"selectedDataItem": "@self.dataItems.0"` on a hierarchy series.
+Built-in `@` refs: `@root` (the Root), `@colors` (the theme's palette), `@series` (inside a series' `properties.bullets`), `@axis` (inside an axis's `properties.bullet`), and `@self`, the object being configured, e.g. `"selectedDataItem": "@self.dataItems.0"` on a hierarchy series; one below the top level: `"@self.dataItems.0.get('children').1"`.
 
 ### 7. Bullets
 

@@ -21,7 +21,7 @@ import am5themes_ResponsiveMax from "@amcharts/amcharts5/themes/ResponsiveMax";
 <script src="https://cdn.amcharts.com/lib/5/themes/ResponsiveMax.js"></script>
 ```
 
-From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
+From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.2/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
 
 ## Core setup pattern
 
@@ -281,6 +281,7 @@ am5xy.AxisRendererX.new(root, {
   cellEndLocation: 1,         // 0–1, column end offset
   pan: "none",                // "zoom" → enable drag-zoom on axis
   autoLabels: false,          // true: labels spaced by their size; cut-off or overlapping ones hidden
+  autoLabelBehavior: "hide",  // with autoLabels, category labels that don't fit side by side: "hide" | "rotate" | "stagger" | "wrap"
 })
 ```
 
@@ -290,6 +291,14 @@ am5xy.AxisRendererX.new(root, {
 - A label that would be cut off at the chart's edge, or overlap another axis's labels, is hidden. A value axis gives way to a category or date axis.
 
 `am5themes_ResponsiveMax` turns it on for every axis (SKILL.md "Responsive rules").
+
+**`autoLabelBehavior`** on `AxisRendererX` (a `CategoryAxis` with `autoLabels` on, as ResponsiveMax sets it) decides what happens to labels that don't fit side by side:
+- `"hide"` (default): some are hidden.
+- `"rotate"`: they turn by `autoLabelRotation` (default `-45`).
+- `"stagger"`: every other one moves to a second row, `autoLabelStaggerShift` pixels lower (default: the tallest label's height), and visible ticks get that much longer.
+- `"wrap"`: they wrap to their category's width, between words. An `oversizedBehavior` on the labels, e.g. `"truncate"`, is used at that width instead.
+
+Labels that still don't fit are hidden. Labels go back to one line once they fit, and while the axis zooms or pans they change only when it stops. Labels inside the plot area, labels with a `rotation` of their own and axis range labels are left as they are. Use it instead of a fixed `rotation` or a hand-made wrap: `am5xy.AxisRendererX.new(root, { autoLabels: true, autoLabelBehavior: "rotate" })`.
 
 **`keepInView: true`** on axis labels keeps the label of a category or date period that is only partly in view. After a zoom, the first month on a date axis keeps "Feb" in the part still showing, instead of hiding it once the label's center leaves the plot:
 
@@ -314,7 +323,7 @@ renderer.grid.template.setAll({
 renderer.labels.template.setAll({
   fontSize: 12,
   fill: am5.color(0x666666),
-  rotation: -45,            // rotate labels
+  rotation: -45,            // always turned; to turn category labels only when they don't fit, use autoLabelBehavior: "rotate" on the renderer
   centerY: am5.percent(50),
   centerX: am5.percent(100)
 });
@@ -779,8 +788,9 @@ series.set("minBulletDistance", 20);
 // Hide only the bullet LABELS that overlap an earlier label or are cut off; shapes stay, labels come back when they fit
 series.set("autoLabels", true);
 
-// Bullets are clipped to the plot area; for labels that stick out past it (line ends), turn it off on the SERIES (XYChart has no maskBullets)
-series.set("maskBullets", false);
+// Bullets are clipped to the plot area. For labels that stick out past it (line ends), set maskBullets on the SERIES (XYChart has none):
+// "hide" shows bullets whole and hides those whose point is out of view; false never hides them
+series.set("maskBullets", "hide");
 
 // Bullets at the same spot can stack instead of overlapping: am5.Bullet.new(root, { stacked: "up" | "down" | "auto", ... })
 // (XY only)
@@ -805,7 +815,7 @@ series.bullets.push(function (root, series, dataItem) {
 ```
 
 - **The bullet function makes a new sprite on every call.** Returning one created outside it puts the same sprite on every point, and after the next `data.setAll()` the chart throws "EventDispatcher is disposed".
-- **`maskBullets: false` on a chart that zooms:** points outside the view show beside the plot. Hide them when their `x` leaves the plot: https://docs.amcharts.com/v5/tutorials/handling-bullet-masking/.
+- **Bullets sticking out of a chart that zooms:** `maskBullets: "hide"` shows them whole at the edge and hides those whose point leaves the view. With `false`, bullets of points outside the view show beside the plot.
 - **Bullets aren't inside their series**, so `series.set("opacity", 0.2)` dims the line and not its dots. Dim `series.bulletsContainer` too. `series.hide()` hides both.
 
 ## Dual Y-axis (multiple value axes)
@@ -1017,7 +1027,7 @@ var x = xAxis.get("renderer").positionToCoordinate(xAxis.valueToPosition(value))
 var y = yAxis.get("renderer").positionToCoordinate(yAxis.valueToPosition(value));   // and yAxis.getY(value, 1, 0)
 ```
 
-On a `DateAxis` a series draws its point at `locationX` inside the item's time cell (default the middle of the `baseInterval`), so a raw timestamp lands at the cell start; `dataItem.get("point")` gives the drawn point. Bullets past the plot edge need `maskBullets: false` on the series.
+On a `DateAxis` a series draws its point at `locationX` inside the item's time cell (default the middle of the `baseInterval`), so a raw timestamp lands at the cell start; `dataItem.get("point")` gives the drawn point. Bullets past the plot edge need `maskBullets: false` on the series, or `"hide"` on a chart that zooms.
 
 ## Bar chart race (bars re-sorted as values change)
 
@@ -1069,7 +1079,7 @@ setInterval(sortCategoryAxis, 100);   // re-sort ten times a second, so overtake
 // then call showStep(values) every stepDuration
 ```
 
-Rows that swap cross each other while they slide; a shorter slide (e.g. 400 ms instead of `stepDuration / 2`) roughly halves the time their labels overlap. A value label outside the bar (`centerX: am5.p0`) needs the `extraMax` room.
+Rows that swap cross each other while they slide; a shorter slide (e.g. 400 ms instead of `stepDuration / 2`) roughly halves the time their labels overlap. A value label outside the bar (`centerX: am5.p0`) goes into the room `extraMax` leaves after the longest bar: `extraMax / (1 + extraMax)` of the plot width (`0.1` leaves 9%, `0.2` about 17%). A label wider than that room is hidden by ResponsiveMax, or cut off at the edge without it.
 
 ## Histogram, bump chart, calendar heat map and other types
 

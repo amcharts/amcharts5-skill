@@ -89,9 +89,9 @@ CDN script objects use `am5` (core), `am5xy`, `am5percent`, `am5map`, `am5hierar
 Themes: `am5themes_Animated`, `am5themes_Dark`, etc.
 Geodata: `am5geodata_worldLow`, `am5geodata_usaLow`, etc.
 
-Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), the same files are in the npm package's `dist/`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/index.js` (or unpkg, or `node_modules/@amcharts/amcharts5/dist/`). Pin one version for every file; classic `<script>` tags, not `type="module"`. Maps beyond `dist/geodata/worldLow.js`/`usaLow.js`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/<name>.js` (or unpkg). PDF fonts only on cdn.amcharts.com.
+Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), the same files are in the npm package's `dist/`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.2/dist/index.js` (or unpkg, or `node_modules/@amcharts/amcharts5/dist/`). Pin one version for every file; classic `<script>` tags, not `type="module"`. Maps beyond `dist/geodata/worldLow.js`/`usaLow.js`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/<name>.js` (or unpkg). PDF fonts only on cdn.amcharts.com.
 
-When bundling with the stock toolbar's drawing/indicator/settings controls, `<am5-chart>`, the JSON plugin or exporting, keep code splitting on: a single-file bundle inlines what they load on demand: PDF/Excel/annotation code (about 750 KB gzipped) and, through the JSON plugin, the other chart types (a stock chart with those controls: about 290 KB split, 1.2 MB as one file). Without them, with esbuild one file is smaller (a stock chart about 165–175 KB; a split build of any stock chart loads about 290 KB).
+When bundling with the stock toolbar's drawing/indicator/settings controls, `<am5-chart>`, the JSON plugin or exporting, keep code splitting on: a single-file bundle inlines what they load on demand: PDF/Excel/annotation code (about 800 KB gzipped) and, through the JSON plugin, the other chart types (a stock chart with those controls: about 290 KB split, 1.3 MB as one file). Without them, with esbuild one file is smaller (a stock chart about 170–180 KB; a split build of any stock chart loads about 290 KB).
 
 ### Package > chart type mapping
 
@@ -153,14 +153,14 @@ A dark page that isn't black: `root.interfaceColors.set("background", am5.color(
 
 - **Behavioral:** `Animated`, `ResponsiveMax`, `Micro` (micro charts, alone), `Responsive` (a size-based theme, which mostly hides parts)
 - **ResponsiveMax on every chart:** `root.setThemes([am5themes_Animated.new(root), am5themes_ResponsiveMax.new(root)])` (`themes/ResponsiveMax.js` after `themes/Animated.js`). It fits labels and legends at any size and adapts the chart on small screens. It turns on, and each also works alone:
-  - `autoLabels: true` on axis renderers: labels spaced by their size, with cut-off and overlapping ones hidden;
+  - `autoLabels: true` on axis renderers: labels spaced by their size, with cut-off and overlapping ones hidden; on a category axis, `autoLabelBehavior: "rotate"`, `"stagger"` or `"wrap"` on `AxisRendererX` fits them that way instead;
   - `autoLabels: true` on a `PieSeries`: the pie moves aside or shrinks, and labels wrap, shorten or hide, smallest slices first;
   - `autoLabels: true` on other series: overlapping bullet labels are hidden;
   - `keepInView: true` on axis labels (`renderer.labels.template`): a category or date period partly in view keeps its label in the part that is (unrotated labels inside their cell; with a grid step of several periods add `multiLocation: 0.5`); the theme sets it for x axis labels on charts 400 px wide or less and y axis labels on charts 400 px tall or less;
-  - `autoFit: true` on a `Legend`: smaller (down to three quarters), or if that is not enough, scrolling, usually at full size; at most 30% of the chart's height above or below it;
+  - `autoFit: true` on a `Legend`: smaller (down to three quarters), or if that is not enough, scrolling, usually at full size; at most 30% of the chart's height above or below it; it scrolls by the wheel (`wheelSensitivity`, `wheelDuration`, `wheelEasing` on the legend) and by touch drag;
   - `autoFit: true` on a `StockToolbar`: controls that don't fit in one row fold, first to their icons, then the period buttons into one;
   - `autoHide` on a chart's scrollbars, in px: the theme uses 400 for `scrollbarY` (chart width) and 300 for `scrollbarX` (chart height); a `scrollbarX` also hides on a chart 400 px wide or less; pinch zoom takes over;
-  - `root.touchGestures = "auto"` (unless `touchGestures` or `tapToActivate` is set in code): a vertical swipe over the chart scrolls the page, a sideways or two-finger swipe works the chart. So don't set `root.tapToActivate` (`true` is `"tap"`: the page until the chart is tapped). `"chart"`, the default without the theme, gives the chart every gesture.
+  - `root.touchGestures = "auto"` (unless `touchGestures` or `tapToActivate` is set in code): a vertical swipe over the chart scrolls the page, a sideways or two-finger swipe works the chart; a legend that scrolls takes any swipe on it. So don't set `root.tapToActivate` (`true` is `"tap"`: the page until the chart is tapped). `"chart"`, the default without the theme, gives the chart every gesture.
 
   When the chart's div is 400 px or less in either direction, text is at 85%. A stock chart 400 px wide or less gets less padding. A Gantt chart 600 px wide or less drops its expand, collapse and color buttons and gives task names more room (no drag grips, no duration up/down buttons, a narrower triangle, smaller subtask indent, less padding); its scrollbars hide at 500 px wide or less, the horizontal one also at 400 px tall or less. A setting set in code wins over the theme.
 - **Light palettes:** `Dataviz`, `Frozen`, `Kelly`, `Material`, `Moonrise`, `Spirited`, `Ember`, `Nord`, `Pastel`, `Petroleum`, `Savanna`, `Colorblind` (Okabe-Ito, color-blindness safe), `Patterns` (pattern fills instead of flat colors)
@@ -984,7 +984,7 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 
 35. **Tooltips on non-XY charts need no `am5.Tooltip` instance** — just `tooltipText` on the right template (`slices.template`, `nodes.template`, flow `nodes.nodes.template` / `links.template`, wordcloud `labels.template`, `mapPolygons.template`); the root's shared tooltip (`root.container.get("tooltip")`) is used. Create a `Tooltip` only when it must look different, or on XY charts where series/axis tooltips are cursor-driven. Heat rules on bullets: `target` must be the `am5.Template` the sprite is built from, `dataField` is the property key (`"valueY"`, not the column name), and `calculateAggregates: true` is required — otherwise every bullet silently gets the same size.
 
-36. **Serialize the chart's top container child** (`serializer.serializeAll(root.container.children.getIndex(0))` — the chart, or the series on chart-less types). A series straight in `root.container` or one with `selectedDataItem` set serializes too (a drilled-down hierarchy selection is not restored). `ChartSerializer` does not capture adapters, Venn `hoverGraphics`, a `ZoomTools` you added to a hand-made `ZoomableContainer` (use `am5.SerialChartContainer`), or data items added with `pushDataItem()` — re-apply those after `JsonParser.parse()`. It does save user `themeTags`, declared `animations`, endless code-started loops (`loops: Infinity`, named easing) as `animations` entries (`runningAnimations`, default `true`), a data-item loop started in code (on the bullet sprite; loops that differ per item go in each data row), hidden series, elements added to plot/axis containers, a `ZoomableContainer`'s `contents`, `Date` values, and `root.interfaceColors` colors as `"@root.interfaceColors.get('…')"` references (palette colors as `"@colors.getIndex(n)"`). Prefer a declared `animations` entry over `animate()` for effects that must survive JSON; for the opening animation use `autoAppear: true`.
+36. **Serialize the chart's top container child** (`serializer.serializeAll(root.container.children.getIndex(0))` — the chart, or the series on chart-less types). A series straight in `root.container` serializes too, and a hierarchy's `selectedDataItem` set in code is restored at any depth (one picked by a click isn't saved). `ChartSerializer` does not capture adapters, Venn `hoverGraphics`, or data items added with `pushDataItem()` — re-apply those after `JsonParser.parse()`. It does save user `themeTags`, declared `animations`, endless code-started loops (`loops: Infinity`, named easing) as `animations` entries (`runningAnimations`, default `true`), a data-item loop started in code (on the bullet sprite; loops that differ per item go in each data row), hidden series, elements added to plot/axis containers, a `ZoomableContainer`'s `contents`, `Date` values, and `root.interfaceColors` colors as `"@root.interfaceColors.get('…')"` references (palette colors as `"@colors.getIndex(n)"`). Prefer a declared `animations` entry over `animate()` for effects that must survive JSON; for the opening animation use `autoAppear: true`.
 
 37. **Several colors in one `am5.Graphics` `draw`:** call `display.beginPath()` before each color (`endFill()` fills everything since the last `beginPath()`), and give the Graphics no `fill` of its own (after `draw` it fills the current path again, so the last shape takes that `fill`). An own stroke re-strokes the last path too.
 
@@ -1014,7 +1014,7 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 
-In a framework app, use amCharts' package for it (react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3, react-native 5.0.8, which loads 5.25.1; the web ones need amCharts 5.21.4+) instead of hand-written mount/dispose code. It makes the chart when its element is there, disposes it with the component, and loads the library in the browser only, so server rendering works (Next.js, Nuxt, SvelteKit, Angular SSR). Install it with the library: `npm install @amcharts/amcharts5 @amcharts/amcharts5-react`.
+In a framework app, use amCharts' package for it (react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3, react-native 5.0.9, which loads 5.25.2; the web ones need amCharts 5.21.4+) instead of hand-written mount/dispose code. It makes the chart when its element is there, disposes it with the component, and loads the library in the browser only, so server rendering works (Next.js, Nuxt, SvelteKit, Angular SSR). Install it with the library: `npm install @amcharts/amcharts5 @amcharts/amcharts5-react`.
 
 | Framework | Package | A chart in code | A chart from a JSON config |
 |---|---|---|---|
@@ -1110,13 +1110,13 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 
 **Framework packages:** `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native`. See "Frameworks".
 
-**New in 5.25.1 (2026-12-07), with 5.24.1 and 5.25.0:**
-- Annotator: drawn by amCharts, annotations pinned to the chart's data (they move and zoom with it), saved in `annotations` and by `ChartSerializer`, toolbar usable with the keyboard and screen readers. `markerState`/`markerSettings`/`markerStyleSettings`/`getMarkerArea()` are deprecated. See "Exporting".
-- XLSX export by amCharts' own module; `xlsxLib` takes SheetJS for what it doesn't write.
-- Stock `DateRangeSelector` draws its own calendars (keyboard and screen readers; `am5-datepicker-*` class names).
-- Screen readers: `ariaLabel` is read on non-focusable elements (e.g. an axis title); a `hoverOnFocus` tooltip is read as the element's description; SPACE clicks toggling items such as pie slices.
-- ResponsiveMax: a Gantt chart 600 px wide or less gives task names more room.
-- react-native 5.0.8 loads 5.25.1.
+**New in 5.25.2 (2026-12-15):**
+- `autoLabelBehavior` on `AxisRendererX` for category labels that don't fit: `"hide"` (default), `"rotate"` (by `autoLabelRotation`, default `-45`), `"stagger"` (second row, by `autoLabelStaggerShift`, default the tallest label's height) or `"wrap"` (to the category's width). Needs `autoLabels` on the renderer (ResponsiveMax sets it); labels with their own `rotation` are left as they are. Use it instead of rotating or wrapping labels by hand.
+- Scrolling containers (e.g. a legend with `verticalScrollbar`): `wheelSensitivity` (default `1`), `wheelDuration` (ms; `0`, `150` with Animated) and `wheelEasing`. They also scroll by touch drag.
+- `maskBullets: "hide"` on XY series: bullets not clipped at the plot area's edge, hidden when their point is outside the axes.
+- Dates formatted with `Intl.DateTimeFormat` options follow the root's `utc` and `timezone`.
+- Deprecated (never had an effect): `lowLocationX/Y`, `highLocationX/Y` of XY series, `animationDuration`/`animationEasing` of `FlowNodes`, `Treemap`'s `rectangleTemplate`. Don't set them.
+- react-native 5.0.9 loads 5.25.2.
 
 **Settings worth knowing** (newer than most training data):
 

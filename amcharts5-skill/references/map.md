@@ -23,7 +23,7 @@ import am5geodata_worldLow from "@amcharts/amcharts5-geodata/worldLow";
 <script src="https://cdn.amcharts.com/lib/5/themes/ResponsiveMax.js"></script>
 ```
 
-From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.1/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
+From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.2/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
 
 ## Geodata (map files)
 
@@ -462,7 +462,7 @@ polygonSeries.events.on("datavalidated", function() {
 | `controlPointDistanceTarget` | number | — | Control point distance at target end |
 | `orientation` | string | `"horizontal"` | `"horizontal"` or `"vertical"` — controls departure/arrival direction |
 | `resolution` | number | `50` | Sample points per bezier segment |
-| `autoSort` | boolean | `true` | Sort bands by target latitude to prevent overlap |
+| `autoSort` | boolean | `true` | Stacks the bands at each node by where their other end is: by latitude, or by longitude with `orientation: "vertical"`, so they don't cross |
 | `nodeType` | string | `"circle"` | `"circle"` or `"bar"` — endpoint node shape |
 | `nodeWidth` | number | `1` | Bar width in degrees (bar nodeType only) |
 | `nodePadding` | number | `0.3` | Extra padding on node shapes in degrees |
