@@ -12,7 +12,7 @@ The amCharts MCP server (repo amcharts/amcharts5-mcp) serves SKILL.md and the re
 - **Describe only the latest amCharts release.** The skill states the release in "Latest release covered here".
   - No version history: no "since 5.x", "fixed in", "before 5.x", "older versions", "no longer", and no "(5.21.0)" tags.
   - When a release fixes a bug, its pitfall and any workaround are removed, not annotated.
-  - SKILL.md keeps one "New in <latest>" list, because models are trained before new settings exist. Each release replaces it instead of adding to it.
+  - SKILL.md keeps one "New in <version>" list, for the newest release that added settings, because models are trained before new settings exist. A release that adds settings replaces it instead of adding to it. A release with only fixes leaves it, and "Latest release covered here" names the new release.
   - Version numbers stay only where they decide what code to write: a package's minimum version (e.g. a framework package's peer range), and the CDN path or version pin a page should load.
 - **No workarounds for library bugs.** A bug found while checking the skill goes to the amCharts library team; the skill doesn't carry a workaround or a "still broken" note. Documented behaviour, and recipes built from the public API for things the library has no setting for, belong here.
 - **Verify every claim against the released library before writing it.**
