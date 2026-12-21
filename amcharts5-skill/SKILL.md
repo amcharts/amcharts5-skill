@@ -70,9 +70,9 @@ Docs: https://docs.amcharts.com/v5/
 | Chart element | `@amcharts/amcharts5/element` | `element.js` (after `plugins/json.js`) | `<am5-chart>` — see "Serializing to JSON" |
 | Framework packages | `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native` (separate npm packages) | — | `useAmChart`, `<AmChart>`, `[amChart]`, `attachAmChart` — see "Frameworks" |
 
-**Plain HTML, no bundler.** Load the script files ("CDN script" above) with `<script>` tags: `index.js` first, then the chart packages, then themes. They are on the amCharts CDN (`https://cdn.amcharts.com/lib/5/index.js`), and in the npm package's `dist/` folder, so npm CDNs serve them. On jsDelivr they are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.3/dist/`, with the same file names: `index.js`, `xy.js`, `themes/Animated.js`, `themes/ResponsiveMax.js`.
+**Plain HTML, no bundler.** Load the script files ("CDN script" above) with `<script>` tags: `index.js` first, then the chart packages, then themes. They are on the amCharts CDN (`https://cdn.amcharts.com/lib/5/index.js`), and in the npm package's `dist/` folder, so npm CDNs serve them. On jsDelivr they are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.4/dist/`, with the same file names: `index.js`, `xy.js`, `themes/Animated.js`, `themes/ResponsiveMax.js`.
 
-- **Which CDN:** cdn.amcharts.com by default. Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), use jsDelivr or unpkg (`https://unpkg.com/@amcharts/amcharts5@5.25.3/dist/index.js`). The files are also at `node_modules/@amcharts/amcharts5/dist/`.
+- **Which CDN:** cdn.amcharts.com by default. Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), use jsDelivr or unpkg (`https://unpkg.com/@amcharts/amcharts5@5.25.4/dist/index.js`). The files are also at `node_modules/@amcharts/amcharts5/dist/`.
 - **Pin one version for every file,** and use classic script tags, not `type="module"`: the lazy parts (PDF and Excel export, and the annotator) load from the `deps/` folder beside `index.js`.
 - **Maps:** the package's `dist/geodata/` has only `worldLow.js` and `usaLow.js`. Other maps are in the `@amcharts/amcharts5-geodata` package's `dist/`, at the same path as below `geodata/` on the amCharts CDN (`dist/worldLow.js`, `dist/region/world/europeLow.js`), on jsDelivr (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/worldLow.js`) and unpkg.
 - **PDF fonts** (`am5fonts_*`) are only on cdn.amcharts.com.
@@ -122,8 +122,9 @@ root.locale = am5locales_de_DE;
 root.dateFormatter.setAll({ dateFormat: "yyyy-MM-dd" });
 root.numberFormatter.setAll({ numberFormat: "#,###.##" });
 
-// Time zone (optional): date axes, formatters, data grouping and the stock
-// PeriodSelector/DateRangeSelector follow it; root.utc = true for UTC
+// Time zone (optional): date axes, formatters (Intl date formats too), data
+// grouping and the stock PeriodSelector/DateRangeSelector follow it;
+// root.utc = true for UTC
 root.timezone = am5.Timezone.new("America/New_York");
 ```
 
@@ -1043,7 +1044,7 @@ series.columns.template.setAll({
 **Descriptions and data:**
 - `ariaDescription` (any element, placeholders work) is read after the `ariaLabel`: the chart's main point, or how to use it.
 - `ariaLabel` on an element that isn't focusable, such as an axis title, has screen readers read it in reading order, without a TAB stop. With no `role` it is read as plain text. Make elements `focusable` only where keyboard users should stop.
-- `tabindexOrder` sets the TAB order inside the chart: the element with the lowest number comes first (default `0`).
+- `tabindexOrder` sets the TAB order inside the chart: the element with the lowest number comes first. Elements have `0`, except legend items, which have `1`, and scrollbars, zoom buttons and zoom tools, which have `2`, so keyboard users reach the chart's data first. A negative number puts an element before the rest.
 - With `hoverOnFocus: true`, the tooltip shown on focus is read as the element's description, after its `ariaLabel`.
 - `ariaSummary: true` on a chart needs `focusable: true`. The summary becomes the chart's `ariaDescription`, so one set in code replaces it. Each series' summary also goes to its legend item. `ariaSummary: false` on a series leaves it out of the summary, and `ariaDataTable: false` out of the table.
 - Hierarchy, flow, word cloud and Venn series are not in a chart: set `ariaSummary` or `ariaDataTable` on the series, which needs `focusable: true` for the summary.
@@ -1148,7 +1149,7 @@ Don't quote prices or link to a store.
 
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 
-In a framework app, use amCharts' package for that framework instead of writing the mount and dispose code yourself. The current ones are react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.10, which loads amCharts 5.25.3. Each package makes the chart once its element is on the page, disposes it with the component, and loads the library in the browser only, so pages rendered on a server work (Next.js, Nuxt, SvelteKit, Angular SSR). Each takes a chart written in code, or a chart from a JSON config (it wraps the `<am5-chart>` element, see "Serializing to JSON").
+In a framework app, use amCharts' package for that framework instead of writing the mount and dispose code yourself. The current ones are react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.11, which loads amCharts 5.25.4. Each package makes the chart once its element is on the page, disposes it with the component, and loads the library in the browser only, so pages rendered on a server work (Next.js, Nuxt, SvelteKit, Angular SSR). Each takes a chart written in code, or a chart from a JSON config (it wraps the `<am5-chart>` element, see "Serializing to JSON").
 
 | Framework | Package | A chart in code | A chart from a JSON config |
 |---|---|---|---|
@@ -1366,7 +1367,7 @@ Skip this step entirely if you cannot execute code (e.g., chat-only context with
 
 ## Recent API changes
 
-Latest release covered here: **5.25.3** (2026-12-16), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.10. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
+Latest release covered here: **5.25.4** (2026-12-21), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.11. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
 
 **Renamed settings (old name still works but is deprecated — use the new one):**
 
@@ -1381,16 +1382,17 @@ am5stock.MovingAverage.new(root, { maType: "exponential", period: 20 });
 am5hierarchy.VoronoiTreemap.new(root, { shapeType: "rectangle" }); // not type
 ```
 
+**Deprecated, because they never had an effect:** `lowLocationX`, `lowLocationY`, `highLocationX` and `highLocationY` of XY series, `animationDuration` and `animationEasing` of `FlowNodes`, and the `rectangleTemplate` property of `Treemap`. Don't set them.
+
 **WordCloud labels:** the layout is computed synchronously in one pass. There is no per-data-item `ghostLabel`, and labels live in an internal container, so reach them with `series.labels` / `dataItem.get("label")`, not by walking `series.children`.
 
 **Framework packages:** `@amcharts/amcharts5-react`, `@amcharts/amcharts5-vue`, `@amcharts/amcharts5-angular`, `@amcharts/amcharts5-svelte` and `@amcharts/amcharts5-react-native`. They make and dispose the chart with the component and work with server rendering. Prefer them over hand-written `Root.new()`/`dispose()` code in those frameworks. See "Frameworks".
 
-**New in 5.25.2 (2026-12-15):**
-- **Category labels that don't fit:** `autoLabelBehavior` on `AxisRendererX`. `"hide"` (default) hides some of them, `"rotate"` turns them by `autoLabelRotation` (default `-45`), `"stagger"` moves every other one to a second row by `autoLabelStaggerShift` (default: the tallest label's height), and `"wrap"` wraps them to their category's width. It works on a `CategoryAxis` whose renderer has `autoLabels` on, which the ResponsiveMax theme does. Labels with a `rotation` of their own are left as they are. Use it instead of rotating or wrapping labels by hand. See `references/xy.md`.
-- **Scrolling containers** such as a legend with a `verticalScrollbar`: `wheelSensitivity` (default `1`), `wheelDuration` (milliseconds; `0`, or `150` with the Animated theme) and `wheelEasing` set how far and how smoothly the mouse wheel scrolls them. On a touch screen they also scroll by dragging.
-- **`maskBullets: "hide"`** on XY series: bullets aren't clipped at the edge of the plot area, and are hidden when their point is outside the series' axes.
-- **Dates formatted with `Intl.DateTimeFormat` options** follow the root's `utc` and `timezone`.
-- **Deprecated, because they never had an effect:** `lowLocationX`, `lowLocationY`, `highLocationX` and `highLocationY` of XY series, `animationDuration` and `animationEasing` of `FlowNodes`, and the `rectangleTemplate` property of `Treemap`. Don't set them.
+**New in 5.25.4 (2026-12-21):**
+- **Axis ranges by share of the axis:** `position` and `endPosition` on a range's data item, from `0` (the start of the axis) to `1` (its end), instead of `value`/`endValue` or `category`/`endCategory`. They work on every axis type and count the whole axis, so zooming doesn't move the range. A range label shows them with `{position}` and `populateText: true`. See `references/xy.md`.
+- **Sankey node order:** `nodeSort` on `Sankey`. `null` (default) keeps the order of the data in each column, `"auto"` moves nodes so that fewer links cross, `"descending"` puts the biggest node first (on top, or on the left when vertical) and `"ascending"` the smallest. See `references/flow.md`.
+- **TAB order:** the chart's data comes first, then legend items (`tabindexOrder: 1`), then scrollbars, zoom buttons and zoom tools (`2`). See "Accessibility".
+- **JSON configs:** a column series' axis range takes its columns' settings in `"columns"`, as a line series' range takes `"strokes"` and `"fills"`. See `references/json.md`, rule 4.
 
 **Settings and methods worth knowing** (newer than most training data):
 

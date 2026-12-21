@@ -89,7 +89,7 @@ CDN script objects use `am5` (core), `am5xy`, `am5percent`, `am5map`, `am5hierar
 Themes: `am5themes_Animated`, `am5themes_Dark`, etc.
 Geodata: `am5geodata_worldLow`, `am5geodata_usaLow`, etc.
 
-Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), the same files are in the npm package's `dist/`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.3/dist/index.js` (or unpkg, or `node_modules/@amcharts/amcharts5/dist/`). Pin one version for every file; classic `<script>` tags, not `type="module"`. Maps beyond `dist/geodata/worldLow.js`/`usaLow.js`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/<name>.js` (or unpkg). PDF fonts only on cdn.amcharts.com.
+Where only npm CDNs are allowed (Claude artifacts and other AI sandboxes, strict CSPs), the same files are in the npm package's `dist/`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.4/dist/index.js` (or unpkg, or `node_modules/@amcharts/amcharts5/dist/`). Pin one version for every file; classic `<script>` tags, not `type="module"`. Maps beyond `dist/geodata/worldLow.js`/`usaLow.js`: `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5.2.0/dist/<name>.js` (or unpkg). PDF fonts only on cdn.amcharts.com.
 
 When bundling with the stock toolbar's drawing/indicator/settings controls, `<am5-chart>`, the JSON plugin or exporting, keep code splitting on: a single-file bundle inlines what they load on demand: PDF/Excel/annotation code (about 800 KB gzipped) and, through the JSON plugin, the other chart types (a stock chart with those controls: about 290 KB split, 1.3 MB as one file). Without them, with esbuild one file is smaller (a stock chart about 170–180 KB; a split build of any stock chart loads about 290 KB).
 
@@ -591,7 +591,7 @@ series.columns.template.setAll({
 
 Roles: charts, focusable data items and bullets are `"img"`; `toggleKey` items are toggle buttons; set `role` only for another meaning (e.g. `"button"` for clickable columns), never `"figure"`/`"group"`/`"region"` (JAWS reads nothing for them). `ariaDescription` (any element) is read after `ariaLabel`; `ariaSummary` fills the chart's, and also goes to legend items; `false` on a series leaves it out (likewise `ariaDataTable`). Hierarchy, flow, word cloud and Venn series take `ariaSummary`/`ariaDataTable` themselves (`focusable: true` for the summary). `series.getSummary()` → `{ count, highest, lowest, first, last, text }` (`first`/`last` on XY series; items have `label`, `value`, `text`) or `undefined`. In the `ariaLabel` of a group's members, name the up and down arrow keys (they work in screen readers' browse mode). `ariaLabel` on a non-focusable element (e.g. an axis title) is read in reading order without a TAB stop, as plain text when it has no `role`. With `hoverOnFocus: true`, the tooltip shown on focus is read as the element's description. SPACE clicks elements announced as buttons or similar controls (`toggleKey` items, `Button`s, `role` `"button"`, `"checkbox"`, `"switch"`, `"radio"`, `"tab"`, `"option"`, menu items); ENTER clicks any focused element.
 
-TAB order inside the chart: `tabindexOrder` on an element, the lowest number first (default `0`).
+TAB order inside the chart: `tabindexOrder` on an element, the lowest number first. Elements have `0`, legend items `1`, scrollbars, zoom buttons and zoom tools `2`, so the data comes first; a negative number goes before the rest.
 
 Windows High Contrast: interface colors (labels, grid, axes, buttons) follow the system colors by default; `am5.Root.new("chartdiv", { forcedColors: false })` opts out. `am5.Modal` takes an `ariaLabel` (dialog name); `ariaExpanded` is an element setting.
 
@@ -726,7 +726,7 @@ chart.set("scrollbarX", am5.Scrollbar.new(root, {
   orientation: "horizontal"
   // autoHide: 300   // hidden while the chart is 300 px tall or less; pinch zoom takes over
   // autoHide: 0     // keeps it on phones with ResponsiveMax (set pinchZoomX: true on the chart too)
-  // start: 0.7, end: 1   // opens zoomed in (on the scrollbar, not the axis)
+  // start: 0.7, end: 1   // opens zoomed in; or set them on the axis, which the scrollbar follows
 }));
 ```
 On a vertical scrollbar `0` is the top.
@@ -786,6 +786,7 @@ markerItem.get("grid").setAll({ stroke: am5.color(0x8e44ad), strokeOpacity: 1, s
 markerItem.get("label").setAll({ text: "Incident", inside: true, rotation: -90, centerX: 0, centerY: am5.p100, dx: -2, dy: -6 });
 ```
 A label at the top of the plot or at its right edge: move it to `chart.plotContainer.children` and override the position the axis gives it with an adapter (`y` → `0`, `x` → `am5.p100`), see references/xy.md "Axis ranges".
+By share of the axis: `yAxis.makeDataItem({ position: 0.8, endPosition: 1 })`, from `0` (axis start) to `1` (its end), on any axis type, instead of `value`/`endValue` or `category`/`endCategory`; the whole axis counts, so zooming doesn't move it. A range label shows it with `{position}` and `populateText: true`.
 
 ### A value in the middle of a gauge
 Put the label in `chart.radarContainer`, whose (0, 0) is the center. `chart.seriesContainer` is masked to the ring, so a label there isn't drawn:
@@ -1014,7 +1015,7 @@ sbSeries.data.setAll(data);   // the preview series needs the data too
 
 ## Frameworks (React, Vue, Angular, Svelte, React Native)
 
-In a framework app, use amCharts' package for it (react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3, react-native 5.0.10, which loads 5.25.3; the web ones need amCharts 5.21.4+) instead of hand-written mount/dispose code. It makes the chart when its element is there, disposes it with the component, and loads the library in the browser only, so server rendering works (Next.js, Nuxt, SvelteKit, Angular SSR). Install it with the library: `npm install @amcharts/amcharts5 @amcharts/amcharts5-react`.
+In a framework app, use amCharts' package for it (react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3, react-native 5.0.11, which loads 5.25.4; the web ones need amCharts 5.21.4+) instead of hand-written mount/dispose code. It makes the chart when its element is there, disposes it with the component, and loads the library in the browser only, so server rendering works (Next.js, Nuxt, SvelteKit, Angular SSR). Install it with the library: `npm install @amcharts/amcharts5 @amcharts/amcharts5-react`.
 
 | Framework | Package | A chart in code | A chart from a JSON config |
 |---|---|---|---|
@@ -1078,7 +1079,7 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 - Layout: `"vertical"`, `"horizontal"` or `"grid"`. Animation: `"autoAppear": true` in settings. Theme colors: `"@colors.getIndex(n)"`, `"@root.interfaceColors.get('background')"`.
 - Maps: `"geoJSON": "am5geodata_worldLow"` and `"projectionName": "geoNaturalEarth1"` in `settings`. With script tags load the geodata's script; with npm imports pass it in `resources`: `parser.parse(config, { parent, resources: { am5geodata_worldLow } })`, `element.resources`, or the framework packages' `resources` prop. A locale (`"am5locales_de_DE"`) the same way. With npm, register `<am5-chart>` with `defineChartElement()` from `@amcharts/amcharts5/element`, or a bare `import "@amcharts/amcharts5/element"`. Each heat rule needs `"__parse": true`, and the series needs `"calculateAggregates": true`.
 - A config can't hold themes (pass them beside it), functions, adapters, events or method calls.
-- Configs from others: a config is read as data and cannot run script. Its refs and `properties` reach only chart objects and data: not functions, DOM elements, `events`/`states`/`adapters` or `_` keys. A refused ref leaves out the setting, property, item or child that holds it. Its `root.properties` take a named locale, the formatters, `utc`, `fps`, `tabindex` and `interfaceColors`; `root.settings` take any Root setting, but `sanitizeHTML` only as `true`. A console warning names each thing refused. Parse a config of your own that needs more with `parser.parse(config, { parent, trusted: true })`; `<am5-chart>` and the framework packages' `config` prop always read it as data. With `trusted: true`, parse only trusted configs: refs can reach any object from `@root`, an adapter's `callback` that is a ref to an existing function runs it, and "root": { "settings": { "sanitizeHTML": false } } turns the HTML sanitiser off.
+- Configs from others (amCharts 5.25.4 or later): a config is read as data and cannot run script, but can still set any setting, such as a picture's `src`. Its refs and `properties` reach only chart objects and data: not functions, DOM elements, `events`/`states`/`adapters` or `_` keys. A refused ref leaves out the setting, property, item or child that holds it. Its `root.properties` take a named locale, the formatters, `utc`, `fps`, `tabindex` and `interfaceColors`; `root.settings` take any Root setting, but `sanitizeHTML` only as `true`. A console warning names each thing refused. Parse a config of your own that needs more with `parser.parse(config, { parent, trusted: true })`; `<am5-chart>` and the framework packages' `config` prop always read it as data. With `trusted: true`, parse only trusted configs: refs can reach any object from `@root`, an adapter's `callback` that is a ref to an existing function runs it, and "root": { "settings": { "sanitizeHTML": false } } turns the HTML sanitiser off.
 - Scripts: `index.js`, then `plugins/json.js`, then every chart package the config uses (the parser does not load them), plus geodata.
 - Chart Maker link: `https://live.amcharts.com/open#config=` + `encodeURIComponent(JSON.stringify(config))`.
 
@@ -1110,15 +1111,18 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 
 **Framework packages:** `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native`. See "Frameworks".
 
-**New in 5.25.2 (2026-12-15):**
-- `autoLabelBehavior` on `AxisRendererX` for category labels that don't fit: `"hide"` (default), `"rotate"` (by `autoLabelRotation`, default `-45`), `"stagger"` (second row, by `autoLabelStaggerShift`, default the tallest label's height) or `"wrap"` (to the category's width). Needs `autoLabels` on the renderer (ResponsiveMax sets it); labels with their own `rotation` are left as they are. Use it instead of rotating or wrapping labels by hand.
-- Scrolling containers (e.g. a legend with `verticalScrollbar`): `wheelSensitivity` (default `1`), `wheelDuration` (ms; `0`, `150` with Animated) and `wheelEasing`. They also scroll by touch drag.
-- `maskBullets: "hide"` on XY series: bullets not clipped at the plot area's edge, hidden when their point is outside the axes.
-- Dates formatted with `Intl.DateTimeFormat` options follow the root's `utc` and `timezone`.
-- Deprecated (never had an effect): `lowLocationX/Y`, `highLocationX/Y` of XY series, `animationDuration`/`animationEasing` of `FlowNodes`, `Treemap`'s `rectangleTemplate`. Don't set them.
+**New in 5.25.4 (2026-12-21):**
+- Axis ranges by share of the axis: `position`/`endPosition` (`0` to `1`) on a range's data item instead of `value`/`endValue` or `category`/`endCategory`; label placeholder `{position}`.
+- `nodeSort` on `Sankey`: `null` (default, data order), `"auto"` (fewer links cross), `"descending"` (biggest first), `"ascending"`.
+- TAB order: data first, then legend items (`tabindexOrder: 1`), then scrollbars, zoom buttons and zoom tools (`2`).
+- JSON: a column series' axis range takes `"columns"` (settings as they are), as a line series' range takes `"strokes"` and `"fills"`.
+
+**Deprecated (never had an effect):** `lowLocationX/Y`, `highLocationX/Y` of XY series, `animationDuration`/`animationEasing` of `FlowNodes`, `Treemap`'s `rectangleTemplate`. Don't set them.
 
 **Settings worth knowing** (newer than most training data):
 
+- `maskBullets: "hide"` on XY series: bullets not clipped at the plot area's edge, hidden when their point is outside the axes.
+- Dates formatted with `Intl.DateTimeFormat` options follow the root's `utc` and `timezone`.
 - Maps: `zoomToGeoBounds()` bounds with `right` less than `left`, or past ±180, cross the date line (on a flat map pass a rotation: `zoomToGeoBounds(bounds, 500, -180)`). GeoJSON feature properties are read as data fields (set `valueField`). When `include` and `exclude` both list an item, `exclude` wins.
 - Right to left: `am5.Root.new("chartdiv", { direction: "rtl" })` draws text right to left and lays out legends from the right (don't also set `reverseChildren` on legend items; JSON `"root": { "settings": { "direction": "rtl" } }`). Containers take `direction: "rtl"` too (horizontal and grid layouts from right to left; vertical layouts line children up on the right). A `Label` with a `width` keeps its text in its box for every `textAlign`.
 - A number as a word-cloud category shows as `2,025`, so pass years as strings.

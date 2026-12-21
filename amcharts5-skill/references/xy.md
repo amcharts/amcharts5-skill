@@ -21,7 +21,7 @@ import am5themes_ResponsiveMax from "@amcharts/amcharts5/themes/ResponsiveMax";
 <script src="https://cdn.amcharts.com/lib/5/themes/ResponsiveMax.js"></script>
 ```
 
-From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.3/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
+From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.4/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
 
 ## Core setup pattern
 
@@ -528,7 +528,7 @@ const sbSeries = scrollbar.chart.series.push(am5xy.LineSeries.new(root, {
 sbSeries.data.setAll(data);   // the preview series needs the data too
 ```
 
-**Opening zoomed in:** set `start` and `end` on the scrollbar, e.g. `am5.Scrollbar.new(root, { orientation: "horizontal", start: 0.7, end: 1 })`. With a scrollbar, the axis follows it, so `start` and `end` on the axis alone are lost. Without one, set them on the axis. On a vertical scrollbar `0` is the top, so `start: 0, end: 0.3` opens on the top 30% of the plot.
+**Opening zoomed in:** set `start` and `end` on the axis, e.g. `am5xy.DateAxis.new(root, { start: 0.7, end: 1, … })`. A scrollbar follows the axis. Set on the scrollbar instead, they win over the axis'. On a vertical scrollbar `0` is the top, so `start: 0, end: 0.3` opens on the top 30% of the plot.
 
 **A value or date axis opposite a category, date or duration axis** also needs `autoZoom: false` to open zoomed in: the X axis of a timeline (dates or values on X, categories on Y), or the value axis of a date or category chart. By default it zooms to fit the data once that is in, which undoes the opening zoom. With it, the axis also keeps its range when the other axis zooms. A cursor with `behavior: "zoomXY"` needs it too: without it, a date or category chart zooms only along X.
 
@@ -607,6 +607,16 @@ rangeDataItem.get("axisFill").setAll({
   visible: true
 });
 rangeDataItem.get("label").setAll({ text: "Target", fill: am5.color(0xff0000) });
+```
+
+**By share of the axis:** `position` and `endPosition`, from `0` (the start of the axis) to `1` (its end), instead of `value`/`endValue` or `category`/`endCategory`. They work on every axis type. The share is of the whole axis, from its minimum to its maximum, so zooming doesn't move the range. On a logarithmic axis it is a share of the values, not of the axis' length: `0.5` is halfway between the minimum and the maximum value. A range label shows it with `{position}` and `populateText: true`:
+
+```js
+// The top fifth of the value axis, whatever its scale
+const topItem = yAxis.makeDataItem({ position: 0.8, endPosition: 1 });
+yAxis.createAxisRange(topItem);
+topItem.get("axisFill").setAll({ fill: am5.color(0xe05a47), fillOpacity: 0.1, visible: true });
+topItem.get("label").setAll({ text: "{position.formatNumber('#%')}", populateText: true });
 ```
 
 A labelled line at a value and a marker at a date, with the labels in the plot. `inside: true` alone leaves a range's label over the axis, so set the centers too:

@@ -21,7 +21,7 @@ import am5themes_ResponsiveMax from "@amcharts/amcharts5/themes/ResponsiveMax";
 <script src="https://cdn.amcharts.com/lib/5/themes/ResponsiveMax.js"></script>
 ```
 
-From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.3/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
+From an npm CDN (AI sandboxes, strict CSPs), the same files are under `https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.4/dist/`, one pinned version for all: see SKILL.md "Plain HTML, no bundler".
 
 ## Data structure (shared by all flow types)
 
@@ -117,7 +117,8 @@ series.appear(1000);
 | `targetIdField` | string | Data field for target node ID (required) |
 | `valueField` | string | Data field for link value (required) |
 | `orientation` | `"horizontal" \| "vertical"` | Flow direction |
-| `nodeAlign` | `"left" \| "right" \| "center" \| "justify"` | Node alignment |
+| `nodeAlign` | `"left" \| "right" \| "center" \| "justify"` | The column each node goes into (default: `"justify"`) |
+| `nodeSort` | `null \| "auto" \| "descending" \| "ascending"` \| function | Order of the nodes in each column. `null` (default) keeps the data order, `"auto"` moves nodes so that fewer links cross, `"descending"` puts the biggest node first (on top, or on the left when vertical), `"ascending"` the smallest |
 | `nodeWidth` | number | Width of nodes in pixels (default: 10) |
 | `nodePadding` | number | Gap between nodes (default: 10) |
 | `linkSort` | function \| null | Custom link sort, `null` for no sorting |

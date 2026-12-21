@@ -29,7 +29,7 @@ What code passes to `.new(root, { … })` goes into `settings` here, unchanged. 
 | Word cloud | `wc.js` |
 | Venn | `venn.js` |
 
-All files are at `https://cdn.amcharts.com/lib/5/`, and under the npm package's `dist/` on jsDelivr and unpkg (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.3/dist/`, one pinned version for all; SKILL.md "Plain HTML, no bundler"). Theme files, e.g. `themes/Animated.js`, go after the chart packages.
+All files are at `https://cdn.amcharts.com/lib/5/`, and under the npm package's `dist/` on jsDelivr and unpkg (`https://cdn.jsdelivr.net/npm/@amcharts/amcharts5@5.25.4/dist/`, one pinned version for all; SKILL.md "Plain HTML, no bundler"). Theme files, e.g. `themes/Animated.js`, go after the chart packages.
 
 ## The rules
 
@@ -110,6 +110,26 @@ A step onto anything else stops the ref. Examples: a function (`"#series-0.dispo
 
 A `properties` block sets only public keys, on the same kinds of objects. A `__proto__` key in `settings` or in a parsed row is left out. `trusted: true` lifts all of this (see "Configs from others" under rule 9).
 
+**Axis ranges** are refs too, one group each, after the axes, and after the series for a series' range. Mark each with `"__parseLogic": "axisRange"` and name its `axis`. Its `settings` say where it starts and ends (`value`/`endValue`, `category`/`endCategory`, or `position`/`endPosition` from `0` to `1` along the axis) and style its `grid`, `axisFill` and `label`, each with a `"type"`. A range's fill shows only with `"visible": true`. A series' range also names the `series` and colors the series inside the range: `"columns"` for a column series, `"strokes"` and `"fills"` for a line series. These three take settings as they are, without `"type"` or `"settings"`:
+
+```json
+{ "target": { "__parseLogic": "axisRange", "axis": "#axis-1", "settings": {
+    "value": 250,
+    "grid": { "type": "Grid", "settings": { "stroke": { "type": "Color", "value": "#e05a47" }, "strokeOpacity": 1 } },
+    "label": { "type": "AxisLabel", "settings": { "text": "Target" } }
+} } },
+{ "top": { "__parseLogic": "axisRange", "axis": "#axis-1", "settings": {
+    "position": 0.8, "endPosition": 1,
+    "axisFill": { "type": "Graphics", "settings": { "visible": true, "fill": { "type": "Color", "value": "#e05a47" }, "fillOpacity": 0.1 } }
+} } },
+{ "over": { "__parseLogic": "axisRange", "axis": "#axis-1", "series": "#series-0",
+    "settings": { "value": 250, "endValue": 100000 },
+    "columns": { "fill": { "type": "Color", "value": "#e05a47" }, "stroke": { "type": "Color", "value": "#e05a47" } }
+} }
+```
+
+The last one colors the columns above 250: its `endValue` is above the data.
+
 ### 5. Colors, percents, layouts
 
 | Code | JSON |
@@ -170,7 +190,7 @@ The `root` section is limited:
 
 Anything else is left out with a warning, and `trusted: true` lifts this too.
 
-**Configs from others.** The parser reads a config as data, so one from users or another site cannot run script. Its refs and `properties` reach only chart objects and data (rule 4). Its `root` section sets only the properties above, and never turns HTML sanitizing off.
+**Configs from others.** The parser reads a config as data, so one from users or another site cannot run script. Its refs and `properties` reach only chart objects and data (rule 4). Its `root` section sets only the properties above, and never turns HTML sanitizing off. This needs amCharts 5.25.4 or later on the page. A config can still set any setting, such as a picture's `src`, so the chart loads files from the addresses the config names.
 
 What it may not set or follow is left out:
 - `properties` keys and `__proto__` keys;
