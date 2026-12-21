@@ -114,21 +114,21 @@ A `properties` block sets only public keys, on the same kinds of objects. A `__p
 
 ```json
 { "target": { "__parseLogic": "axisRange", "axis": "#axis-1", "settings": {
-    "value": 250,
+    "value": 130,
     "grid": { "type": "Grid", "settings": { "stroke": { "type": "Color", "value": "#e05a47" }, "strokeOpacity": 1 } },
-    "label": { "type": "AxisLabel", "settings": { "text": "Target" } }
+    "label": { "type": "AxisLabel", "settings": { "text": "Target", "inside": true, "centerX": 0, "centerY": { "type": "Percent", "value": 100 }, "dy": -2 } }
 } } },
 { "top": { "__parseLogic": "axisRange", "axis": "#axis-1", "settings": {
     "position": 0.8, "endPosition": 1,
     "axisFill": { "type": "Graphics", "settings": { "visible": true, "fill": { "type": "Color", "value": "#e05a47" }, "fillOpacity": 0.1 } }
 } } },
 { "over": { "__parseLogic": "axisRange", "axis": "#axis-1", "series": "#series-0",
-    "settings": { "value": 250, "endValue": 100000 },
+    "settings": { "value": 130, "endValue": 100000 },
     "columns": { "fill": { "type": "Color", "value": "#e05a47" }, "stroke": { "type": "Color", "value": "#e05a47" } }
 } }
 ```
 
-The last one colors the columns above 250: its `endValue` is above the data.
+With the data above, the first draws a line at 130 with its label in the plot, the second shades the top fifth of the axis, and the last colors the parts of the columns above 130: its `endValue` is above the data.
 
 ### 5. Colors, percents, layouts
 

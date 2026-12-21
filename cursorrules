@@ -153,7 +153,7 @@ A dark page that isn't black: `root.interfaceColors.set("background", am5.color(
 
 - **Behavioral:** `Animated`, `ResponsiveMax`, `Micro` (micro charts, alone), `Responsive` (a size-based theme, which mostly hides parts)
 - **ResponsiveMax on every chart:** `root.setThemes([am5themes_Animated.new(root), am5themes_ResponsiveMax.new(root)])` (`themes/ResponsiveMax.js` after `themes/Animated.js`). It fits labels and legends at any size and adapts the chart on small screens. It turns on, and each also works alone:
-  - `autoLabels: true` on axis renderers: labels spaced by their size, with cut-off and overlapping ones hidden; on a category axis, `autoLabelBehavior: "rotate"`, `"stagger"` or `"wrap"` on `AxisRendererX` fits them that way instead;
+  - `autoLabels: true` on axis renderers: labels spaced by their size, with cut-off and overlapping ones hidden; on a category axis, `autoLabelBehavior: "rotate"` (by `autoLabelRotation`, default `-45`), `"stagger"` (a second row, by `autoLabelStaggerShift`, default the tallest label's height) or `"wrap"` on `AxisRendererX` fits them that way instead, leaving labels with a `rotation` of their own as they are;
   - `autoLabels: true` on a `PieSeries`: the pie moves aside or shrinks, and labels wrap, shorten or hide, smallest slices first;
   - `autoLabels: true` on other series: overlapping bullet labels are hidden;
   - `keepInView: true` on axis labels (`renderer.labels.template`): a category or date period partly in view keeps its label in the part that is (unrotated labels inside their cell; with a grid step of several periods add `multiLocation: 0.5`); the theme sets it for x axis labels on charts 400 px wide or less and y axis labels on charts 400 px tall or less;
@@ -726,7 +726,7 @@ chart.set("scrollbarX", am5.Scrollbar.new(root, {
   orientation: "horizontal"
   // autoHide: 300   // hidden while the chart is 300 px tall or less; pinch zoom takes over
   // autoHide: 0     // keeps it on phones with ResponsiveMax (set pinchZoomX: true on the chart too)
-  // start: 0.7, end: 1   // opens zoomed in; or set them on the axis, which the scrollbar follows
+  // start: 0.7, end: 1   // opens zoomed in; or set them on the chart's first X axis, which the scrollbar follows
 }));
 ```
 On a vertical scrollbar `0` is the top.

@@ -528,7 +528,7 @@ const sbSeries = scrollbar.chart.series.push(am5xy.LineSeries.new(root, {
 sbSeries.data.setAll(data);   // the preview series needs the data too
 ```
 
-**Opening zoomed in:** set `start` and `end` on the axis, e.g. `am5xy.DateAxis.new(root, { start: 0.7, end: 1, … })`. A scrollbar follows the axis. Set on the scrollbar instead, they win over the axis'. On a vertical scrollbar `0` is the top, so `start: 0, end: 0.3` opens on the top 30% of the plot.
+**Opening zoomed in:** set `start` and `end` on the axis, e.g. `am5xy.DateAxis.new(root, { start: 0.7, end: 1, … })`. A scrollbar takes its range from the chart's first X axis (`scrollbarY` from the first Y axis) and zooms every axis in that direction to it, so with two X axes set them on the first. Set on the scrollbar instead, they win over the axis'. On a vertical scrollbar `0` is the top, so `start: 0, end: 0.3` opens on the top 30% of the plot.
 
 **A value or date axis opposite a category, date or duration axis** also needs `autoZoom: false` to open zoomed in: the X axis of a timeline (dates or values on X, categories on Y), or the value axis of a date or category chart. By default it zooms to fit the data once that is in, which undoes the opening zoom. With it, the axis also keeps its range when the other axis zooms. A cursor with `behavior: "zoomXY"` needs it too: without it, a date or category chart zooms only along X.
 
