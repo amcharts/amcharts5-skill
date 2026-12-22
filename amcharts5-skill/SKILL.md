@@ -9,8 +9,8 @@ description: >
   JavaScript chart built with amCharts, wants to create any data visualization
   using the amCharts library, is migrating from amCharts v4 to v5, or needs help
   with amCharts configuration, theming, exporting, tooltips, legends, or axis
-  setup, including amCharts in React, Next.js, Vue, Nuxt, Angular, Svelte or
-  React Native apps. Also use when the user mentions chart types that amCharts supports, even
+  setup, including amCharts in React, Next.js, Vue, Nuxt, Angular, Svelte,
+  React Native or Streamlit (Python) apps. Also use when the user mentions chart types that amCharts supports, even
   if they don't say "amCharts" explicitly, if amCharts is already present in the
   project or was discussed in the conversation.
 metadata:
@@ -103,7 +103,7 @@ Based on the chart type the user is building, read the relevant reference file f
 
 If the chart type is unclear, start with `references/xy.md` — XY charts are by far the most common.
 
-If the user asks about core setup (theming, colors, exporting, legends, tooltips, disposal, responsive) without a specific chart type, the information below is sufficient — no reference file needed. For a chart in a React, Vue, Angular, Svelte or React Native app, read "Frameworks" below as well as the chart type's reference.
+If the user asks about core setup (theming, colors, exporting, legends, tooltips, disposal, responsive) without a specific chart type, the information below is sufficient — no reference file needed. For a chart in a React, Vue, Angular, Svelte or React Native app, read "Frameworks" below as well as the chart type's reference. For a Streamlit app, read "Streamlit (Python)".
 
 ## Root element setup
 
@@ -1259,6 +1259,51 @@ onMount(() => { const root = am5.Root.new(chartdiv); /* ... */ return () => root
 ```
 
 **Always call `root.dispose()`** — this cleans up all children, series, and event listeners.
+
+## Streamlit (Python)
+
+In a Streamlit app, use amCharts' Python package `streamlit-amcharts` (Python 3.10+, Streamlit 1.51+): `pip install streamlit-amcharts`. Its charts take the app's colors, font and light or dark theme, and tell Python what was clicked.
+
+| Function | Draws |
+|---|---|
+| `world_map(df, "country", "customers", label="Customers")` | A world map colored by value. Countries are two- or three-letter ISO codes or English names. `view="globe"` draws a globe to turn by dragging. |
+| `sankey(df, "from", "to", "amount")` | A Sankey diagram, one row per flow. |
+| `amchart(config, height=400)` | Any amCharts 5 chart from a JSON config, as a dict or a JSON string. |
+
+```python
+import json
+
+import pandas as pd
+import streamlit as st
+from streamlit_amcharts import amchart, sankey, world_map
+
+customers = pd.DataFrame({"country": ["United States", "DEU", "br"], "customers": [4210, 2230, 1320]})
+clicked = world_map(customers, "country", "customers", label="Customers")
+if clicked:
+    st.write(customers[customers["country"] == clicked])
+
+flows = pd.DataFrame([("Sales", "Costs", 773), ("Sales", "Profit", 202)], columns=["from", "to", "amount"])
+sankey(flows, "from", "to", "amount")
+
+# Any other chart: a JSON config saved next to the app, here the column chart with a date axis
+visits = pd.DataFrame({"date": pd.date_range("2024-01-01", periods=30), "value": range(30, 60)})
+visits["date"] = visits["date"].map(lambda d: int(d.timestamp() * 1000))  # dates as timestamps in milliseconds
+with open("column.json", encoding="utf-8") as file:
+    config = json.load(file)
+for ref in config["refs"]:
+    if "data-0" in ref:
+        ref["data-0"] = visits.to_dict("records")
+amchart(config, height=400)
+```
+
+- **Each function returns** what was clicked last, or `None`: a country as the table writes it, a node's name, or a slice's or column's category. Each takes `height`, and `key`, which an app needs when it has two of the same chart.
+- **JSON configs:** start from one of amCharts' 62 example configs (`examples/<name>/config.json` in the `@amcharts/amcharts5` npm package, or `list_examples("json-configs")` on the amCharts MCP server). Each draws in `amchart()`. Their rows are in the ref `"data-0"`: put the table's rows there with `df.to_dict("records")`, named as the config's fields are (`df.rename(columns={...})`).
+- **Dates** go into a config as timestamps in milliseconds. A pandas date in a config stops the chart.
+- **Colors:** `"$primary"`, `"$secondary"`, `"$background"` and `"$text"` in a config are the app's own colors. The package sets the themes (Animated, ResponsiveMax, Dark in a dark app, and the app's chart colors), so a config needs none.
+- **Offline:** the package carries the library, the world map and the US map. Other maps and translations that a config names load from cdn.amcharts.com.
+- **License:** `set_license("YOUR-KEY")` once at the top of the app. Maps, stock and Gantt charts have keys of their own: `set_license("KEY-1", "KEY-2")`.
+- **Namibia's code** `NA` reads as empty in pandas: `pd.read_csv(..., keep_default_na=False)`.
+- **Other Python web apps** (Flask, Django and the like): the page draws the chart with amCharts' JavaScript, as in any example here, and gets the data as JSON.
 
 ## v4 → v5 migration pitfalls
 
