@@ -1071,7 +1071,7 @@ onBeforeUnmount(() => { root?.dispose(); });
 
 ## Streamlit (Python)
 
-In a Streamlit app, use amCharts' Python package `streamlit-amcharts` (Python 3.10+, Streamlit 1.51+): `pip install streamlit-amcharts` (0.1.2 or later), then `from streamlit_amcharts import amchart, sankey, set_license, world_map`. The charts take the app's colors, font and light or dark theme.
+In a Streamlit app, use amCharts' Python package `streamlit-amcharts` (Python 3.10+, Streamlit 1.51+): `pip install streamlit-amcharts` (0.1.3 or later), then `from streamlit_amcharts import amchart, sankey, set_license, world_map`. The charts take the app's colors, font and light or dark theme.
 
 ```python
 world_map(df, "country", "customers", label="Customers")  # countries as ISO codes or English names; view="globe" for a globe
@@ -1079,7 +1079,7 @@ sankey(df, "from", "to", "amount")                         # one row per flow
 amchart(config, height=400)                                # any chart from a JSON config (dict or JSON string)
 ```
 
-- Each returns what was clicked last (a country as the table writes it, a node's name, or a slice's or column's category; lines, bullets and charts inside a `"Container"` config give `None`), or `None`, and takes `height` and `key` (needed for two of the same chart).
+- Each returns what was clicked last (a country as the table writes it, a node's name, a word, a slice's or column's category, or a date-axis column's date: `"2024-01-17"` for a day without a time zone, otherwise a UTC time such as `"2024-01-16T22:00:00.000Z"`; lines and bullets give `None`), or `None`, and takes `height` and `key` (needed for two of the same chart).
 - `amchart()`: start from one of the npm package's 62 `examples/<name>/config.json` (or `list_examples("json-configs")` on the amCharts MCP server). Put the table's rows with `df.to_dict("records")`, named as the config's fields, in the `"data-N"` ref that the series' `"data"` names (`"#data-1"` in most maps). A hierarchy chart takes one nested object with `children`. Pass `df.to_dict("records")` as it is: the package converts dates, NumPy numbers and NaN. Dates without a time zone show as the table has them.
 - `"$primary"`, `"$secondary"`, `"$background"`, `"$text"` in a config are the app's colors. The package sets the themes, so a config needs none.
 - `set_license("KEY")` once at the top of the app; maps, stock and Gantt charts have keys of their own (`set_license("KEY-1", "KEY-2")`).

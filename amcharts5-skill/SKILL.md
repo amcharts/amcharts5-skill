@@ -1262,7 +1262,7 @@ onMount(() => { const root = am5.Root.new(chartdiv); /* ... */ return () => root
 
 ## Streamlit (Python)
 
-In a Streamlit app, use amCharts' Python package `streamlit-amcharts` (0.1.2 or later, with Python 3.10+ and Streamlit 1.51+): `pip install streamlit-amcharts`. Its charts take the app's colors, font and light or dark theme, and tell Python what was clicked.
+In a Streamlit app, use amCharts' Python package `streamlit-amcharts` (0.1.3 or later, with Python 3.10+ and Streamlit 1.51+): `pip install streamlit-amcharts`. Its charts take the app's colors, font and light or dark theme, and tell Python what was clicked.
 
 | Function | Draws |
 |---|---|
@@ -1295,7 +1295,7 @@ for ref in config["refs"]:
 amchart(config, height=400)
 ```
 
-- **Each function returns** what was clicked last, as text, or `None`: a country as the table writes it (one not in the table as its two-letter code), a node's name, or a slice's or column's category (a column on a date axis gives its timestamp). Clicks on lines and bullets, and on a chart inside a `"Container"` config, return `None`. Each takes `height`, and `key`, which an app needs when it has two of the same chart.
+- **Each function returns** what was clicked last, as text, or `None`: a country as the table writes it (one not in the table as its two-letter code), a node's name, a word, a slice's or column's category, or a date-axis column's date: `"2024-01-17"` for a day without a time zone, otherwise a UTC time such as `"2024-01-16T22:00:00.000Z"`. Clicks on lines and bullets return `None`. Each takes `height`, and `key`, which an app needs when it has two of the same chart.
 - **JSON configs:** start from one of amCharts' 62 example configs (`examples/<name>/config.json` in the `@amcharts/amcharts5` npm package, or `list_examples("json-configs")` on the amCharts MCP server). Each draws in `amchart()`. Their data is in refs named `"data-0"`, `"data-1"` and so on: replace the one that the series' `"data"` names (`"#data-1"` in most maps) with `df.to_dict("records")`, named as the config's fields are (`df.rename(columns={...})`). A hierarchy chart's data is one nested object with `children`, not rows.
 - **Pass `df.to_dict("records")` as it is.** The package converts Python, pandas and NumPy dates, NumPy numbers, and empty values (NaN becomes a gap). Dates without a time zone show as the table has them wherever the app is viewed; dates with a time zone show in the viewer's local time.
 - **Colors:** `"$primary"`, `"$secondary"`, `"$background"` and `"$text"` in a config are the app's own colors. The package sets the themes (Animated, ResponsiveMax, Dark in a dark app, and the app's chart colors), so a config needs none.
