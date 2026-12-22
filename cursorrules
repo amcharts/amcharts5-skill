@@ -1079,8 +1079,8 @@ sankey(df, "from", "to", "amount")                         # one row per flow
 amchart(config, height=400)                                # any chart from a JSON config (dict or JSON string)
 ```
 
-- Each returns what was clicked last (a country as the table writes it, a node's name, or a slice's or column's category), or `None`, and takes `height` and `key` (needed for two of the same chart).
-- `amchart()`: start from one of the npm package's 62 `examples/<name>/config.json` (or `list_examples("json-configs")` on the amCharts MCP server). Put the table's rows in the ref `"data-0"` with `df.to_dict("records")`, named as the config's fields. Dates as timestamps in milliseconds (`df["date"].map(lambda d: int(d.timestamp() * 1000))`): a pandas date stops the chart.
+- Each returns what was clicked last (a country as the table writes it, a node's name, or a slice's or column's category; lines, bullets and charts inside a `"Container"` config give `None`), or `None`, and takes `height` and `key` (needed for two of the same chart).
+- `amchart()`: start from one of the npm package's 62 `examples/<name>/config.json` (or `list_examples("json-configs")` on the amCharts MCP server). Put the table's rows with `df.to_dict("records")`, named as the config's fields, in the `"data-N"` ref that the series' `"data"` names (`"#data-1"` in most maps). A hierarchy chart takes one nested object with `children`. Dates as timestamps in milliseconds (`df["date"].map(lambda d: int(d.timestamp() * 1000))`): a pandas date stops the chart.
 - `"$primary"`, `"$secondary"`, `"$background"`, `"$text"` in a config are the app's colors. The package sets the themes, so a config needs none.
 - `set_license("KEY")` once at the top of the app; maps, stock and Gantt charts have keys of their own (`set_license("KEY-1", "KEY-2")`).
 - The package carries the library and the world and US maps; other maps and translations load from cdn.amcharts.com.
