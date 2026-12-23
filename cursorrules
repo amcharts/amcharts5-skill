@@ -738,6 +738,7 @@ series.set("tooltip", am5.Tooltip.new(root, {
   labelText: "{categoryX}: {valueY}"
 }));
 ```
+The series tooltip opens only with a cursor on the chart (`chart.set("cursor", am5xy.XYCursor.new(root, {}))`), or when the pointer is over a column or bullet that has `tooltipText`. Without either it never opens, so a line series without bullets needs the cursor.
 
 ### Chart title
 Do NOT add titles as HTML — they won't be part of the chart or exports. Use `am5.Label` in the container BEFORE the chart, with `verticalLayout`:

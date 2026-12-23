@@ -242,7 +242,7 @@ Each config below was checked to build its chart. Copy the structure, then chang
 
 ### XY: column chart with a category axis, legend and cursor
 
-Needs `index.js`, `plugins/json.js`, `xy.js`.
+Needs `index.js`, `plugins/json.js`, `xy.js`. The series' `tooltip` opens because the chart has a `cursor`. Without one, a series tooltip opens only over columns or bullets that have `tooltipText`; a line series without bullets never shows it.
 
 ```json
 {
