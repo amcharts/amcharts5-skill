@@ -125,7 +125,7 @@ series.set("tooltip", am5.Tooltip.new(root, {
 // For column/bar series the tooltip text often lives on the columns template instead:
 series.columns.template.set("tooltipText", "{categoryX}: {valueY}");
 ```
-The series tooltip opens only with a cursor on the chart (`chart.set("cursor", am5xy.XYCursor.new(root, {}))`), or when the pointer is over a column or bullet that has `tooltipText`. Without either it never opens, so a line series without bullets needs the cursor. A tooltip enabled with no `labelText`/`tooltipText` shows an empty bubble — always give it text. See SKILL.md → Tooltip for background/text styling.
+The series tooltip opens only with a cursor on the chart (`chart.set("cursor", am5xy.XYCursor.new(root, {}))`), or while the pointer is over the series' columns or line and the series, or its columns template, has `tooltipText`. A line is hard to point at, so give a line series the cursor. A bullet's `tooltipText` shows the bullet's own text in a plain tooltip, not the series tooltip. A tooltip enabled with no `labelText`/`tooltipText` shows an empty bubble — always give it text. See SKILL.md → Tooltip for background/text styling.
 
 **Computed values in the tooltip** (not in the data): add a `text` adapter to the series tooltip's label. Its `target.dataItem` is the hovered item (the same as `series.get("tooltipDataItem")`), and placeholders in the returned text are still filled:
 
