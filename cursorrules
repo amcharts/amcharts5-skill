@@ -1085,6 +1085,17 @@ amchart(config, height=400)                                # any chart from a JS
 - `set_license("KEY")` once at the top of the app; maps, stock and Gantt charts have keys of their own (`set_license("KEY-1", "KEY-2")`).
 - The package carries the library and the world and US maps; other maps and translations load from cdn.amcharts.com.
 
+## AI Kit
+
+Only for a project that builds its own AI assistant that makes charts for its users. The MCP server and the plugins help AI write amCharts code; the AI Kit lets your product's own assistant draw charts for your users. It is part of `@amcharts/amcharts5` at no extra cost: `@amcharts/amcharts5/plugins/ai`, or `plugins/ai.js` (global `am5plugins_ai`).
+
+- `checkConfig(config)` → `{ errors, warnings, classes, geodata }`, in plain words for the model. `amcharts5.schema.json` (npm only) is the JSON Schema of configs.
+- `LiveChart.new(root)`: `load(config)`, `update(change)` (JSON Patch operations or a merge patch), `undo()`; checks each change and keeps zoom and hidden series. One `Root` per `LiveChart`.
+- `getTools("anthropic" | "openai" | "openai-responses" | "mcp" | "json")`, `instructions` for the model, `runTool(live, name, input)`. Tested with Claude. On a server: `@amcharts/amcharts5/plugins/ai-server.mjs` (no `LiveChart`, no `runTool`).
+- The kit calls no AI service and sends nothing to amCharts. Model output is untrusted: configs are parsed in safe mode; `maxSize`, `maxDepth` and `allowedUrls` limit them; HTML stays inside the chart. Add a Content Security Policy too; the checker isn't a security control.
+- Config format and tool names stay compatible between releases; instructions and checker messages may improve.
+- Example: `examples/ai-chat` in https://github.com/amcharts/amcharts5; docs: https://docs.amcharts.com/v5/ai/ai-kit/.
+
 ## JSON configs (JsonParser, `<am5-chart>`, framework `config` props, Chart Maker links)
 
 A config is the chart as data, in an exact format the parser does not guess at. It is never `{ "chart": {…}, "series": […] }`.
@@ -1095,7 +1106,7 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 - Layout: `"vertical"`, `"horizontal"` or `"grid"`. Animation: `"autoAppear": true` in settings. Theme colors: `"@colors.getIndex(n)"`, `"@root.interfaceColors.get('background')"`.
 - Maps: `"geoJSON": "am5geodata_worldLow"` and `"projectionName": "geoNaturalEarth1"` in `settings`. With script tags load the geodata's script; with npm imports pass it in `resources`: `parser.parse(config, { parent, resources: { am5geodata_worldLow } })`, `element.resources`, or the framework packages' `resources` prop. A locale (`"am5locales_de_DE"`) the same way. With npm, register `<am5-chart>` with `defineChartElement()` from `@amcharts/amcharts5/element`, or a bare `import "@amcharts/amcharts5/element"`. Each heat rule needs `"__parse": true`, and the series needs `"calculateAggregates": true`.
 - A config can't hold themes (pass them beside it), functions, adapters, events or method calls.
-- Configs from others (amCharts 5.25.4 or later): a config is read as data and cannot run script, but can still set any setting, such as a picture's `src`. Its refs and `properties` reach only chart objects and data: not functions, DOM elements, `events`/`states`/`adapters` or `_` keys. A refused ref leaves out the setting, property, item or child that holds it. Its `root.properties` take a named locale, the formatters, `utc`, `fps`, `tabindex` and `interfaceColors`; `root.settings` take any Root setting, but `sanitizeHTML` only as `true`. A console warning names each thing refused. Parse a config of your own that needs more with `parser.parse(config, { parent, trusted: true })`; `<am5-chart>` and the framework packages' `config` prop always read it as data. With `trusted: true`, parse only trusted configs: refs can reach any object from `@root`, an adapter's `callback` that is a ref to an existing function runs it, and "root": { "settings": { "sanitizeHTML": false } } turns the HTML sanitiser off.
+- Configs from others: a config is read as data and cannot run script, but can still set any setting, such as a picture's `src`. Its refs reach only chart objects and data: not functions, DOM elements, `events`/`states`/`adapters` or `_` keys. Its `properties` configure only lists, templates and chart objects: a list is added to and takes only chart objects (`data` takes the rows), a template or chart object is replaced only by another one, and a template takes `settings`, `states` and `adapters`, not `properties`; methods, `events`, own values (`enableDispose`, `uid`) and data the page passed in are left out. A refused ref leaves out the setting, property, item or child that holds it. Its `root.properties` take a named locale, the formatters, `utc`, `fps`, `tabindex` and `interfaceColors`; `root.settings` take any Root setting except `tooltipContainerBounds`, `calculateSize` and `renderer` (the page decides them), and `sanitizeHTML` only as `true`. A console warning names each thing refused, or `parse(config, { parent, onWarning })` receives them instead. Parse a config of your own that needs more with `parser.parse(config, { parent, trusted: true })`; `<am5-chart>` and the framework packages' `config` prop always read it as data. With `trusted: true`, parse only trusted configs: refs can reach any object from `@root`, an adapter's `callback` that is a ref to an existing function runs it, and "root": { "settings": { "sanitizeHTML": false } } turns the HTML sanitiser off.
 - Scripts: `index.js`, then `plugins/json.js`, then every chart package the config uses (the parser does not load them), plus geodata.
 - Chart Maker link: `https://live.amcharts.com/open#config=` + `encodeURIComponent(JSON.stringify(config))`.
 
@@ -1127,11 +1138,10 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 
 **Framework packages:** `@amcharts/amcharts5-react`, `-vue`, `-angular`, `-svelte`, `-react-native`. See "Frameworks".
 
-**New in 5.25.4 (2026-12-21):**
-- Axis ranges by share of the axis: `position`/`endPosition` (`0` to `1`) on a range's data item instead of `value`/`endValue` or `category`/`endCategory`; label placeholder `{position}`.
-- `nodeSort` on `Sankey`: `null` (default, data order), `"auto"` (fewer links cross), `"descending"` (biggest first), `"ascending"`.
-- TAB order: data first, then legend items (`tabindexOrder: 1`), then scrollbars, zoom buttons and zoom tools (`2`).
-- JSON: a column series' axis range takes `"columns"` (settings as they are), as a line series' range takes `"strokes"` and `"fills"`.
+**New in 5.26.0 (RELEASE-DATE):**
+- AI Kit (`@amcharts/amcharts5/plugins/ai`, global `am5plugins_ai`) for products whose own AI assistant makes charts. See "AI Kit".
+- `onWarning` in `JsonParser.parse()`'s settings receives what the parser refuses and refs that lead to nothing, instead of the console.
+- JSON configs from others: `properties` configure only lists, templates and chart objects; `root.settings` can't set `tooltipContainerBounds`, `calculateSize` or `renderer`. `trusted: true` lifts both.
 
 **Deprecated (never had an effect):** `lowLocationX/Y`, `highLocationX/Y` of XY series, `animationDuration`/`animationEasing` of `FlowNodes`, `Treemap`'s `rectangleTemplate`. Don't set them.
 

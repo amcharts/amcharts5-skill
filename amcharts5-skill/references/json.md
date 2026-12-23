@@ -15,7 +15,7 @@ What code passes to `.new(root, { … })` goes into `settings` here, unchanged. 
 
 **Themes are not part of a config.** Pass them separately: the element's `themes` attribute, the packages' `themes` prop, `root.setThemes()` in code, or the link's `theme` parameter. Never put `"themes"` in a config.
 
-**Script files.** With script tags, load `index.js`, then `plugins/json.js`, then every chart package the config uses, plus geodata for maps. The parser does not load a missing package from the CDN: without `percent.js`, a pie config fails with "Cannot read properties of undefined (reading 'call')". With npm, the parser imports chart packages itself.
+**Script files.** With script tags, load `index.js`, then `plugins/json.js`, then every chart package the config uses, plus geodata for maps. The parser does not load a missing package from the CDN: without `percent.js`, a pie config fails with an error that starts "Couldn't load `PieChart`: with script tags, load its chart type's file (xy.js, percent.js, map.js...) first." With npm, the parser imports chart packages itself.
 
 | Family | Files after `index.js` and `plugins/json.js` |
 |---|---|
@@ -108,7 +108,12 @@ A legend lists XY series as `"data": ["#series-0", "#series-1"]`, and pie slices
 
 A step onto anything else stops the ref. Examples: a function (`"#series-0.dispose"`), a DOM element (`"@root.dom"`), or an object's `events`, `states`, `adapters` or `root`. A key that starts with `_`, or is `constructor` or `prototype`, stops it too. A stopped ref leaves out the setting, property, list item or child that holds it, with a warning. The chart is built without it, unless what was left out is required, such as a series' `xAxis`.
 
-A `properties` block sets only public keys, on the same kinds of objects. A `__proto__` key in `settings` or in a parsed row is left out. `trusted: true` lifts all of this (see "Configs from others" under rule 9).
+A `properties` block configures only an object's lists, templates and chart objects:
+- a list is added to, not replaced, and a list of chart objects (`series`, `xAxes`…) takes only chart objects; `data` takes the rows given;
+- a template or a chart object is replaced only by another one;
+- a template takes `settings`, `states` and `adapters`, not `properties`. Style the slices, columns or labels of a series through its template: `"slices": { "properties": { "template": { "settings": { … } } } }`.
+
+Keys that already hold anything else are left out with a warning: methods, `events`, `states`, `adapters`, the object's own values (`enableDispose`, `uid`, `inited`…) and data the page passed in, such as a geodata pack. So are keys that start with `_`. A `__proto__` key in `settings` or in a parsed row is left out. `trusted: true` lifts all of this (see "Configs from others" under rule 9).
 
 **Axis ranges** are refs too, one group each, after the axes, and after the series for a series' range. Mark each with `"__parseLogic": "axisRange"` and name its `axis`. Its `settings` say where it starts and ends (`value`/`endValue`, `category`/`endCategory`, or `position`/`endPosition` from `0` to `1` along the axis) and style its `grid`, `axisFill` and `label`, each with a `"type"`. A range's fill shows only with `"visible": true`. A series' range also names the `series` and colors the series inside the range: `"columns"` for a column series, `"strokes"` and `"fills"` for a line series. These three take settings as they are, without `"type"` or `"settings"`:
 
@@ -182,22 +187,22 @@ An optional top-level `"root": { "settings": { … }, "properties": { … } }` a
 
 A locale that isn't found logs a warning.
 
-`"settings"` takes Root settings, e.g. `"root": { "settings": { "direction": "rtl" } }` for a right-to-left chart. `ChartSerializer` with `includeRoot: true` writes it back.
+`"settings"` takes Root settings, e.g. `"root": { "settings": { "direction": "rtl" } }` for a right-to-left chart. `ChartSerializer` with `includeRoot: true` writes them back, except `tooltipContainerBounds`, `calculateSize` and `renderer`.
 
 The `root` section is limited:
 - `properties` takes `locale`, `utc`, `fps`, `tabindex`, `numberFormatter`, `dateFormatter`, `durationFormatter` and `interfaceColors`, the ones `ChartSerializer` writes. The locale must be a name, as above, not an object of translations.
-- `settings` takes any Root setting, but `sanitizeHTML` only as `true`. A config serialized from a page with `sanitizeHTML: false` loses that setting when parsed.
+- `settings` takes any Root setting except `tooltipContainerBounds`, `calculateSize` and `renderer`, which the page decides, and takes `sanitizeHTML` only as `true`. A config serialized from a page with `sanitizeHTML: false` loses that setting when parsed.
 
 Anything else is left out with a warning, and `trusted: true` lifts this too.
 
-**Configs from others.** The parser reads a config as data, so one from users or another site cannot run script. Its refs and `properties` reach only chart objects and data (rule 4). Its `root` section sets only the properties above, and never turns HTML sanitizing off. This needs amCharts 5.25.4 or later on the page. A config can still set any setting, such as a picture's `src`, so the chart loads files from the addresses the config names.
+**Configs from others.** The parser reads a config as data, so one from users or another site cannot run script. Its refs reach only chart objects and data, and its `properties` configure only lists, templates and chart objects (rule 4). Its `root` section sets only the properties and settings above, and never turns HTML sanitizing off. A config can still set any setting, such as a picture's `src`, so the chart loads files from the addresses the config names.
 
 What it may not set or follow is left out:
-- `properties` keys and `__proto__` keys;
-- root entries;
+- `properties` keys other than lists, templates and chart objects, and `__proto__` keys;
+- root entries other than those above;
 - the setting, property, list item or child that holds a refused ref.
 
-The parser logs one console warning for each thing refused, pointing to `trusted: true`. For a config of your own that needs more, parse it as code: `parser.parse(config, { parent: root.container, trusted: true })`. `<am5-chart>` and the framework packages' `config` prop have no such option, so they always read the config as data; build a chart that needs `trusted: true` with `JsonParser` in code instead.
+The parser logs one console warning for each thing refused, pointing to `trusted: true`. To get the warnings yourself instead, pass `onWarning`: `parser.parse(config, { parent: root.container, onWarning: (message) => { … } })`. It also receives refs that lead to nothing, and may be called after `parse()` has finished, as bullets are made. A geodata pack, locale or plugin that isn't loaded is still a console warning. For a config of your own that needs more, parse it as code: `parser.parse(config, { parent: root.container, trusted: true })`. `<am5-chart>` and the framework packages' `config` prop have no such option, so they always read the config as data; build a chart that needs `trusted: true` with `JsonParser` in code instead.
 
 With `trusted: true`, the parser treats a config as code:
 - refs can reach any object from `@root`;

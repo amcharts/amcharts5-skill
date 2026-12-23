@@ -100,6 +100,7 @@ Based on the chart type the user is building, read the relevant reference file f
 | Venn diagram, set overlap visualization | `references/venn.md` |
 | Interactive controls: buttons, sliders, steppers, color pickers | `references/ui-elements.md` |
 | A chart as a JSON config: "JSON config", "amCharts JSON", a `<am5-chart>` element, a framework package's `config` prop, a Chart Maker link | `references/json.md` (with the chart type's reference for its settings) |
+| An AI assistant in the user's own product that makes or changes charts for its users | "AI Kit" below, with `references/json.md` |
 
 If the chart type is unclear, start with `references/xy.md` — XY charts are by far the most common.
 
@@ -1304,6 +1305,22 @@ amchart(config, height=400)
 - **Namibia's code** `NA` reads as empty in pandas: `pd.read_csv(..., keep_default_na=False, na_values=[""])`.
 - **Other Python web apps** (Flask, Django and the like): the page draws the chart with amCharts' JavaScript, as in any example here, and gets the data as JSON.
 
+## AI Kit (an AI assistant in your product)
+
+Use this only when the project builds its own AI assistant that makes or changes charts for its users. The MCP server and the plugins help AI write amCharts code. The AI Kit lets your product's own assistant draw charts for your users. For a chart in the project's own code, write code or a JSON config as described elsewhere here.
+
+The kit is part of `@amcharts/amcharts5`, at no extra cost and under the same licence: `import * as am5plugins_ai from "@amcharts/amcharts5/plugins/ai"`, or `plugins/ai.js` with script tags (global `am5plugins_ai`). The model writes JSON configs (`references/json.md`); the kit checks and draws them.
+
+- **`checkConfig(config)`** lists a config's mistakes in plain words, with "did you mean", for the model to fix: `{ errors, warnings, classes, geodata }`. `classes` and `geodata` are what the config names, which the page has to load. `amcharts5.schema.json` at the package's top is the JSON Schema of configs (npm package only).
+- **`LiveChart.new(root, settings?)`** draws a config with `load(config)` and changes the chart shown with `update(change)`: JSON Patch operations, or a JSON Merge Patch object. It checks each change first, keeps the viewer's zoom and hidden series, and has `undo()`. Each resolves to `{ ok, errors, warnings }`. Give each `LiveChart` a `Root` of its own.
+- **Tools for the model:** `getTools(format)` gives the tool definitions in `"anthropic"`, `"openai"`, `"openai-responses"`, `"mcp"` or `"json"` format (`create_chart`, `update_chart`, `get_chart_config`, `check_chart_config`, `undo_chart_change`); `instructions` is the text for the model; `runTool(live, name, input)` runs a tool call on a `LiveChart`. Tested with Claude.
+- **On a server**, import `@amcharts/amcharts5/plugins/ai-server.mjs`: the same without `LiveChart` and `runTool`, as ES modules that Node loads without a bundler (npm package only).
+- **Privacy:** the kit calls no AI service and sends nothing to amCharts. The product's own server talks to the model provider.
+- **What the model writes is untrusted**, since text it reads can steer it. `LiveChart` parses configs in the JSON parser's safe mode ("Configs from others" in `references/json.md`), so they can't run script, and refuses a config over `maxSize` characters or nested deeper than `maxDepth`. Pictures, map images and links may point only at the page's own site and `data:` images, unless `allowedUrls` lists other sites (`["*"]` allows any). HTML from a config stays inside the chart. Give the page a Content Security Policy too (`img-src`, `connect-src`). The checker finds mistakes; it isn't a security control.
+- **Between releases**, the config format and the tool names stay compatible; the instructions and the checker's messages may improve in any release.
+
+A working chat with Claude: `examples/ai-chat` in https://github.com/amcharts/amcharts5. More: the package's `AGENTS.md`, section "An AI assistant that makes charts", and https://docs.amcharts.com/v5/ai/ai-kit/.
+
 ## v4 → v5 migration pitfalls
 
 | v4 pattern (WRONG) | v5 equivalent (CORRECT) |
@@ -1411,7 +1428,7 @@ Skip this step entirely if you cannot execute code (e.g., chat-only context with
 
 ## Recent API changes
 
-Latest release covered here: **5.25.4** (2026-12-21), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.11. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
+Latest release covered here: **5.26.0** (RELEASE-DATE), with geodata 5.2.0, and the framework packages react 5.0.1, vue 5.0.2, angular 5.0.1, svelte 5.0.3 and react-native 5.0.11. These are the renames, new settings and behaviors that code written from older knowledge most often gets wrong — prefer these names/settings. For exact types and defaults, use the typings (`*.d.ts`) or the amCharts MCP server's `get_api_reference`, which is generated from them; for anything newer, verify against the live docs (see next section).
 
 **Renamed settings (old name still works but is deprecated — use the new one):**
 
@@ -1432,11 +1449,10 @@ am5hierarchy.VoronoiTreemap.new(root, { shapeType: "rectangle" }); // not type
 
 **Framework packages:** `@amcharts/amcharts5-react`, `@amcharts/amcharts5-vue`, `@amcharts/amcharts5-angular`, `@amcharts/amcharts5-svelte` and `@amcharts/amcharts5-react-native`. They make and dispose the chart with the component and work with server rendering. Prefer them over hand-written `Root.new()`/`dispose()` code in those frameworks. See "Frameworks".
 
-**New in 5.25.4 (2026-12-21):**
-- **Axis ranges by share of the axis:** `position` and `endPosition` on a range's data item, from `0` (the start of the axis) to `1` (its end), instead of `value`/`endValue` or `category`/`endCategory`. They work on every axis type and count the whole axis, so zooming doesn't move the range. A range label shows them with `{position}` and `populateText: true`. See `references/xy.md`.
-- **Sankey node order:** `nodeSort` on `Sankey`. `null` (default) keeps the order of the data in each column, `"auto"` moves nodes so that fewer links cross, `"descending"` puts the biggest node first (on top, or on the left when vertical) and `"ascending"` the smallest. See `references/flow.md`.
-- **TAB order:** the chart's data comes first, then legend items (`tabindexOrder: 1`), then scrollbars, zoom buttons and zoom tools (`2`). See "Accessibility".
-- **JSON configs:** a column series' axis range takes its columns' settings in `"columns"`, as a line series' range takes `"strokes"` and `"fills"`. See `references/json.md`, rule 4.
+**New in 5.26.0 (RELEASE-DATE):**
+- **AI Kit** for products whose own AI assistant makes and changes charts: `@amcharts/amcharts5/plugins/ai` (global `am5plugins_ai`), with a checker, `LiveChart` and tool definitions. See "AI Kit (an AI assistant in your product)".
+- **JSON parser warnings:** `onWarning` in `JsonParser.parse()`'s settings receives what the parser refuses and refs that lead to nothing, in place of console warnings. See "Configs from others" in `references/json.md`.
+- **JSON configs from others:** `properties` configure only lists, templates and chart objects, and `root.settings` can't set `tooltipContainerBounds`, `calculateSize` or `renderer`. `trusted: true` lifts both. See `references/json.md`.
 
 **Settings and methods worth knowing** (newer than most training data):
 
