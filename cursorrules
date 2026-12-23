@@ -803,6 +803,9 @@ xAxis.get("renderer").grid.template.set("location", 0.5);   // a category axis d
 ### Histogram, bump, slope, calendar heat map, connected scatter, fan chart
 No classes of their own: built from XY series, see references/xy.md.
 
+### Order of Sankey nodes
+`nodeSort` on the `Sankey`: `null` (default) keeps the data order, `"auto"` moves nodes so that fewer links cross, `"descending"` puts the biggest node first, `"ascending"` the smallest.
+
 ### A click on a flow node
 By default a click also hides the node and its links, and the diagram is laid out again. Turn that off for a click of your own:
 ```js
@@ -1092,7 +1095,7 @@ Only for a project that builds its own AI assistant that makes charts for its us
 
 - `checkConfig(config)` → `{ errors, warnings, classes, geodata }`, in plain words for the model. `amcharts5.schema.json` (npm only) is the JSON Schema of configs.
 - `LiveChart.new(root)`: `load(config)`, `update(change)` (JSON Patch operations or a merge patch), `undo()`; checks each change and keeps zoom and hidden series. One `Root` per `LiveChart`.
-- `getTools("anthropic" | "openai" | "openai-responses" | "mcp" | "json")`, `instructions` for the model, `runTool(live, name, input)`. Tested with Claude. On a server: `@amcharts/amcharts5/plugins/ai-server.mjs` (no `LiveChart`, no `runTool`).
+- `getTools("anthropic" | "openai" | "openai-responses" | "mcp" | "json")`, `instructions` for the model, `runTool(live, name, input)`. Tested with Claude. On a server: `@amcharts/amcharts5/plugins/ai-server.mjs` (`checkConfig`, `getTools`, `instructions`, the schema; no `LiveChart` or `runTool`).
 - The kit calls no AI service and sends nothing to amCharts. Model output is untrusted: configs are parsed in safe mode; `maxSize`, `maxDepth` and `allowedUrls` limit them; HTML stays inside the chart. Add a Content Security Policy too; the checker isn't a security control.
 - Config format and tool names stay compatible between releases; instructions and checker messages may improve.
 - Example: `examples/ai-chat` in https://github.com/amcharts/amcharts5; docs: https://docs.amcharts.com/v5/ai/ai-kit/.
@@ -1141,7 +1144,7 @@ A config is the chart as data, in an exact format the parser does not guess at. 
 
 **New in 5.26.0 (2026-12-23):**
 - AI Kit (`@amcharts/amcharts5/plugins/ai`, global `am5plugins_ai`) for products whose own AI assistant makes charts. See "AI Kit".
-- `onWarning` in `JsonParser.parse()`'s settings receives what the parser refuses and refs that lead to nothing, instead of the console.
+- `onWarning` in `JsonParser.parse()`'s settings receives what the parser refuses and refs whose path comes out empty (`"#s.nothing"`), instead of the console.
 - JSON configs from others: `properties` configure only lists, templates and chart objects; `root.settings` can't set `tooltipContainerBounds`, `calculateSize` or `renderer`. `trusted: true` lifts both.
 
 **Deprecated (never had an effect):** `lowLocationX/Y`, `highLocationX/Y` of XY series, `animationDuration`/`animationEasing` of `FlowNodes`, `Treemap`'s `rectangleTemplate`. Don't set them.
